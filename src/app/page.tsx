@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { HeaderBar } from "@/components/HeaderBar";
 import { ApiKeyInput } from "@/components/ApiKeyInput";
+import { PdfDropzone } from "@/components/PdfDropzone";
 
 export default function HomePage() {
   const [apiKey, setApiKey] = useState("");
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
 
   return (
     <div
@@ -17,16 +19,7 @@ export default function HomePage() {
       <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-6 py-8 lg:grid-cols-12">
         <div className="flex flex-col gap-5 lg:col-span-5">
           <ApiKeyInput value={apiKey} onChange={setApiKey} />
-
-          <section className="border border-arc-border bg-arc-surface/70 p-5">
-            <p className="text-xs font-mono uppercase tracking-wider text-arc-muted">
-              02 / Research Paper PDF
-            </p>
-            <p className="mt-2 text-sm text-arc-muted">
-              PDF ingestion dropzone and researcher synthesis controls will
-              attach here.
-            </p>
-          </section>
+          <PdfDropzone file={pdfFile} onFileSelect={setPdfFile} />
         </div>
 
         <div className="flex flex-col gap-5 lg:col-span-7">
@@ -46,7 +39,10 @@ export default function HomePage() {
             </div>
 
             <div className="border-t border-arc-border pt-4 font-mono text-xs text-arc-muted">
-              Status: Ready for API key and PDF input
+              Status:{" "}
+              {pdfFile
+                ? `Loaded ${pdfFile.name}`
+                : "Ready for API key and PDF input"}
             </div>
           </section>
         </div>

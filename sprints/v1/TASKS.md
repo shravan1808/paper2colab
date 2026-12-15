@@ -12,9 +12,10 @@
   - Files: src/app/page.tsx, src/components/HeaderBar.tsx, src/components/ApiKeyInput.tsx
   - Completed: 2026-12-15 — Built HeaderBar, ApiKeyInput (mask/unmask, clear, sessionStorage persistence, sk- validation), and workbench grid in page.tsx; verified via Playwright E2E (2 passed) and npm audit (0 vulnerabilities).
 
-- [ ] Task 3: Build PDF upload dropzone with validation and paper metadata preview (P0)
+- [x] Task 3: Build PDF upload dropzone with validation and paper metadata preview (P0)
   - Acceptance: Drag-and-drop or file picker accepts `.pdf` files (rejects non-PDF or oversized files with helpful error), displays file name/size, and allows replacing or clearing the PDF
   - Files: src/components/PdfDropzone.tsx, src/lib/pdf-validation.ts
+  - Completed: 2026-12-15 — Implemented pdf-validation utilities and PdfDropzone component with drag-and-drop, file picker, metadata display, and replace/clear actions; verified via 5 unit tests and 3 Playwright E2E tests, npm audit clean.
 
 - [ ] Task 4: Implement nbformat v4.5 notebook builder and schema types (P0)
   - Acceptance: Given structured markdown and code cell definitions, builder outputs valid Jupyter/Colab `.ipynb` JSON (`nbformat: 4`, `nbformat_minor: 5`, Colab GPU metadata, normalized line arrays)
