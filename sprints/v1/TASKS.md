@@ -17,9 +17,10 @@
   - Files: src/components/PdfDropzone.tsx, src/lib/pdf-validation.ts
   - Completed: 2026-12-15 — Implemented pdf-validation utilities and PdfDropzone component with drag-and-drop, file picker, metadata display, and replace/clear actions; verified via 5 unit tests and 3 Playwright E2E tests, npm audit clean.
 
-- [ ] Task 4: Implement nbformat v4.5 notebook builder and schema types (P0)
+- [x] Task 4: Implement nbformat v4.5 notebook builder and schema types (P0)
   - Acceptance: Given structured markdown and code cell definitions, builder outputs valid Jupyter/Colab `.ipynb` JSON (`nbformat: 4`, `nbformat_minor: 5`, Colab GPU metadata, normalized line arrays)
   - Files: src/types/notebook.ts, src/lib/notebook-builder.ts
+  - Completed: 2026-12-15 — Created notebook TypeScript schemas and deterministic nbformat v4.5 Colab builder; verified with 8 passing unit tests and clean npm audit.
 
 - [ ] Task 5: Implement `POST /api/generate` SSE streaming endpoint using OpenAI `gpt-5.4` Responses API (P0)
   - Acceptance: Endpoint reads uploaded PDF + user OpenAI key, calls `gpt-5.4` with streaming and structured researcher tutorial prompt (implementing algorithms + realistic synthetic data), streams live stage/text SSE events, and returns assembled `.ipynb` JSON in final event
