@@ -1,7 +1,7 @@
 # Sprint v1 — PRD: Paper2Colab (Research Paper to Colab Tutorial Generator)
 
 ## Overview
-Build **Paper2Colab**, a dark-mode research web application styled after the ARC Prize (`arcprize.org/arc-agi`) aesthetic that takes an uploaded research paper PDF and a user-supplied Google Gemini API key, uses Gemini reasoning models (`gemini-3.1-pro-preview`, `gemini-3.8-flash`, `gemini-3.6-flash`) with streaming thinking/progress feedback to synthesize a deeply structured, researcher-grade Google Colab tutorial notebook (`.ipynb`) using realistic synthetic data, and lets the user preview, download, or open it in Google Colab.
+Build **Paper2Colab**, a dark-mode research web application styled after the ARC Prize (`arcprize.org/arc-agi`) aesthetic that takes an uploaded research paper PDF and a user-supplied Google Gemini API key, uses free-tier-compatible Gemini reasoning models (`gemini-3.8-flash`, `gemini-3.6-flash`, `gemini-3.5-flash-lite`) with automatic fallback and streaming thinking/progress feedback to synthesize a deeply structured, researcher-grade Google Colab tutorial notebook (`.ipynb`) using realistic synthetic data, and lets the user preview, download, or open it in Google Colab.
 
 ## Goals
 - User can open the web app, enter their Gemini API key in the frontend, and upload a research paper PDF.
@@ -22,7 +22,7 @@ Build **Paper2Colab**, a dark-mode research web application styled after the ARC
 - **Frontend**: Next.js (App Router, TypeScript) + Tailwind CSS
 - **Typography & Theme**: ARC Prize-inspired dark palette (`#0E0C0C` bg, `#161313` surface, `#E3E1DF` text, `#FFD84D` yellow accent, `#E53AA3` magenta accent, `#2A2626` borders), `Inter` / system sans-serif + `JetBrains Mono` monospace
 - **Backend / API**: Next.js Route Handlers (`POST /api/generate`, `POST /api/colab-gist`)
-- **LLM Engine**: Google Gemini REST API (`streamGenerateContent?alt=sse`) supporting `gemini-3.1-pro-preview`, `gemini-3.8-flash`, and `gemini-3.6-flash` with native PDF `inlineData`, `thinkingConfig` (`includeThoughts: true`, `thinkingLevel`), and structured JSON `responseSchema`
+- **LLM Engine**: Google Gemini REST API (`streamGenerateContent?alt=sse`) defaulting to free-tier `gemini-3.8-flash` (with `gemini-3.6-flash` and `gemini-3.5-flash-lite` options + automatic `429` fallback) using native PDF `inlineData`, `thinkingConfig`, and structured JSON `responseSchema`
 - **Notebook Assembly**: Deterministic `nbformat` v4.5 TypeScript builder (produces Colab-compatible `.ipynb` JSON with GPU accelerator metadata)
 - **Colab Integration**: One-click `.ipynb` download + optional GitHub Gist publish (`POST /api/colab-gist` -> `https://colab.research.google.com/gist/...`) with fallback direct Colab upload launch
 

@@ -13,10 +13,10 @@ import type {
 export const runtime = "nodejs";
 
 function parseGeminiModel(raw: FormDataEntryValue | null): GeminiModelId {
-  if (raw === "gemini-3.8-flash" || raw === "gemini-3.6-flash") {
+  if (raw === "gemini-3.6-flash" || raw === "gemini-3.5-flash-lite") {
     return raw;
   }
-  return "gemini-3.1-pro-preview";
+  return "gemini-3.8-flash";
 }
 
 function parseReasoningEffort(raw: FormDataEntryValue | null): ReasoningEffort {

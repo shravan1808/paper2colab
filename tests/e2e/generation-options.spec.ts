@@ -53,7 +53,7 @@ test.describe("Task 9: Researcher Generation Controls (Gemini)", () => {
     const optionsPanel = page.getByTestId("generation-options");
     await expect(optionsPanel).toBeVisible();
 
-    await page.getByTestId("model-gemini-3.8-flash").click();
+    await page.getByTestId("model-gemini-3.5-flash-lite").click();
     await page.getByTestId("effort-medium").click();
     await page.getByTestId("framework-JAX").click();
     await page
@@ -77,7 +77,7 @@ test.describe("Task 9: Researcher Generation Controls (Gemini)", () => {
     await page.getByTestId("generate-button").click();
     await expect(page.getByTestId("notebook-previewer")).toBeVisible();
 
-    expect(capturedBody).toContain("gemini-3.8-flash");
+    expect(capturedBody).toContain("gemini-3.5-flash-lite");
     expect(capturedBody).toContain("medium");
     expect(capturedBody).toContain("JAX");
     expect(capturedBody).toContain("adjoint state backpropagation");

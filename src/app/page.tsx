@@ -13,7 +13,7 @@ import { useNotebookGenerator } from "@/hooks/useNotebookGenerator";
 import type { GenerationOptions as GenerationOptionsType } from "@/types/notebook";
 
 const DEFAULT_OPTIONS: GenerationOptionsType = {
-  model: "gemini-3.1-pro-preview",
+  model: "gemini-3.8-flash",
   reasoningEffort: "high",
   framework: "PyTorch",
   focusNotes: "",

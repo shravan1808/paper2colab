@@ -102,7 +102,7 @@ describe("POST /api/generate (Gemini API integration)", () => {
 
     const form = new FormData();
     form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
-    form.append("model", "gemini-3.1-pro-preview");
+    form.append("model", "gemini-3.8-flash");
     form.append(
       "file",
       new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
@@ -192,7 +192,7 @@ describe("POST /api/generate (Gemini API integration)", () => {
       async (url: string | URL | Request, init?: RequestInit) => {
         const urlStr = String(url);
         expect(urlStr).toBe(
-          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:streamGenerateContent?alt=sse"
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:streamGenerateContent?alt=sse"
         );
         const headers = init?.headers as Record<string, string>;
         expect(headers["x-goog-api-key"]).toBe(
@@ -231,7 +231,7 @@ describe("POST /api/generate (Gemini API integration)", () => {
 
     const form = new FormData();
     form.append("apiKey", "AIzaSyTestGeminiKey1234567890abcdef");
-    form.append("model", "gemini-3.1-pro-preview");
+    form.append("model", "gemini-3.8-flash");
     form.append("reasoningEffort", "high");
     form.append("framework", "PyTorch");
     form.append(
@@ -269,5 +269,88 @@ describe("POST /api/generate (Gemini API integration)", () => {
       expect(complete.result.notebook.nbformat_minor).toBe(5);
       expect(complete.result.notebook.cells).toHaveLength(2);
     }
+  });
+
+  it("automatically falls back to another free-tier model when primary model returns 429 quota exhausted", async () => {
+    let callCount = 0;
+    const fetchMock = vi.fn(async (url: string | URL | Request) => {
+      callCount += 1;
+      const urlStr = String(url);
+
+      if (callCount === 1) {
+        expect(urlStr).toContain("gemini-3.8-flash");
+        return new Response(
+          JSON.stringify({
+            error: { message: "Quota exceeded for quota metric" },
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } }
+        );
+      }
+
+      expect(urlStr).toContain("gemini-3.6-flash");
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({
+                candidates: [
+                  {
+                    content: {
+                      role: "model",
+                      parts: [
+                        {
+                          text: JSON.stringify({
+                            title: "Fallback Tutorial",
+                            paperTitle: "Fallback Paper",
+                            summary: "Generated via free-tier fallback",
+                            sections: [
+                              {
+                                title: "1. Setup",
+                                cells: [{ cellType: "code", source: "print(1)" }],
+                              },
+                            ],
+                          }),
+                        },
+                      ],
+                    },
+                  },
+                ],
+              })}\n\n`
+            )
+          );
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append(
+      "file",
+      new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const events = parseSseEvents(await res.text());
+    expect(
+      events.some(
+        (e) => e.type === "stage" && e.message.includes("gemini-3.6-flash")
+      )
+    ).toBe(true);
+    expect(events.some((e) => e.type === "complete")).toBe(true);
   });
 });

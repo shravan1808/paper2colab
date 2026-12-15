@@ -13,6 +13,13 @@ import type {
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
+const FREE_TIER_FALLBACK_CHAIN = [
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash-lite",
+  "gemini-2.5-flash-lite",
+] as const;
+
 /**
  * Validates and parses the structured JSON returned by Gemini into a GeneratedNotebookSpec.
  */
@@ -58,6 +65,49 @@ function extractGeminiErrorMessage(bodyText: string, status: number): string {
   return `Gemini API request failed with status ${status}.`;
 }
 
+function buildGeminiRequestBody(
+  filename: string,
+  base64Pdf: string,
+  options: GenerationOptions,
+  includeThinkingConfig: boolean
+) {
+  const generationConfig: Record<string, unknown> = {
+    responseMimeType: "application/json",
+    responseSchema: GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
+    temperature: 0.2,
+  };
+
+  if (includeThinkingConfig) {
+    generationConfig.thinkingConfig = {
+      includeThoughts: true,
+      thinkingLevel: options.reasoningEffort === "medium" ? "MEDIUM" : "HIGH",
+    };
+  }
+
+  return {
+    systemInstruction: {
+      parts: [{ text: buildPaperToColabInstructions(options) }],
+    },
+    contents: [
+      {
+        role: "user",
+        parts: [
+          {
+            inlineData: {
+              mimeType: "application/pdf",
+              data: base64Pdf,
+            },
+          },
+          {
+            text: buildPaperToColabUserPrompt(filename, options),
+          },
+        ],
+      },
+    ],
+    generationConfig,
+  };
+}
+
 export interface StreamPaperParams {
   apiKey: string;
   pdfBuffer: ArrayBuffer;
@@ -85,7 +135,8 @@ interface GeminiStreamChunk {
 
 /**
  * Streams a research paper PDF through Google Gemini's streamGenerateContent SSE API
- * and emits live stage updates, thinking deltas, and the final assembled .ipynb notebook.
+ * with automatic free-tier fallback on 429/404, emitting live stage updates,
+ * thinking deltas, and the final assembled .ipynb notebook.
  */
 export async function streamPaperToColab({
   apiKey,
@@ -106,61 +157,88 @@ export async function streamPaperToColab({
   });
 
   const base64Pdf = Buffer.from(pdfBuffer).toString("base64");
-  const requestBody = {
-    systemInstruction: {
-      parts: [{ text: buildPaperToColabInstructions(options) }],
-    },
-    contents: [
-      {
-        role: "user",
-        parts: [
-          {
-            inlineData: {
-              mimeType: "application/pdf",
-              data: base64Pdf,
-            },
-          },
-          {
-            text: buildPaperToColabUserPrompt(filename, options),
-          },
-        ],
+  const candidateModels = [
+    options.model,
+    ...FREE_TIER_FALLBACK_CHAIN.filter((m) => m !== options.model),
+  ];
+
+  let response: Response | null = null;
+  let activeModel: string = options.model;
+  let lastErrorMessage = "";
+
+  for (let i = 0; i < candidateModels.length; i += 1) {
+    const model = candidateModels[i];
+    const supportsThinking = !model.includes("flash-lite");
+    const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(
+      model
+    )}:streamGenerateContent?alt=sse`;
+
+    let res = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey.trim(),
       },
-    ],
-    generationConfig: {
-      responseMimeType: "application/json",
-      responseSchema: GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
-      temperature: 0.2,
-      thinkingConfig: {
-        includeThoughts: true,
-        thinkingLevel: options.reasoningEffort === "medium" ? "MEDIUM" : "HIGH",
-      },
-    },
-  };
+      body: JSON.stringify(
+        buildGeminiRequestBody(filename, base64Pdf, options, supportsThinking)
+      ),
+      signal,
+    });
 
-  const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(
-    options.model
-  )}:streamGenerateContent?alt=sse`;
+    if (res.status === 400 && supportsThinking) {
+      const checkText = await res.text().catch(() => "");
+      if (checkText.toLowerCase().includes("thinking")) {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey.trim(),
+          },
+          body: JSON.stringify(
+            buildGeminiRequestBody(filename, base64Pdf, options, false)
+          ),
+          signal,
+        });
+      } else {
+        throw new Error(extractGeminiErrorMessage(checkText, res.status));
+      }
+    }
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": apiKey.trim(),
-    },
-    body: JSON.stringify(requestBody),
-    signal,
-  });
+    if (res.ok && res.body) {
+      response = res;
+      activeModel = model;
+      break;
+    }
 
-  if (!response.ok || !response.body) {
-    const errorText = await response.text().catch(() => "");
-    throw new Error(extractGeminiErrorMessage(errorText, response.status));
+    const errorText = await res.text().catch(() => "");
+    lastErrorMessage = extractGeminiErrorMessage(errorText, res.status);
+
+    const isQuotaOrMissingModel = res.status === 429 || res.status === 404;
+    if (!isQuotaOrMissingModel) {
+      throw new Error(lastErrorMessage);
+    }
+
+    const nextModel = candidateModels[i + 1];
+    if (nextModel) {
+      emit({
+        type: "stage",
+        stage: "fallback",
+        message: `${model} hit quota/availability limit (${res.status}); falling back to free-tier model ${nextModel}...`,
+        elapsedMs: elapsed(),
+      });
+    }
+  }
+
+  if (!response || !response.body) {
+    throw new Error(
+      `${lastErrorMessage} All free-tier Gemini Flash/Flash-Lite fallback models exhausted quota. Check your project limits at https://aistudio.google.com/rate-limit or wait for quota reset.`
+    );
   }
 
   emit({
     type: "stage",
     stage: "reasoning",
-    message:
-      "Reading paper equations, algorithm pseudocode, and experimental setup...",
+    message: `Reading paper equations and algorithm pseudocode with ${activeModel}...`,
     elapsedMs: elapsed(),
   });
 

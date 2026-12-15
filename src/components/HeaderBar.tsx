@@ -40,7 +40,7 @@ export function HeaderBar() {
           className="border border-arc-border bg-arc-bg px-3.5 py-2 font-mono text-xs text-arc-muted"
         >
           <span className="text-arc-yellow">$</span> paper2colab --model
-          gemini-3.1-pro-preview --output tutorial.ipynb
+          gemini-3.8-flash --output tutorial.ipynb
         </div>
       </div>
     </header>

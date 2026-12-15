@@ -15,19 +15,19 @@ interface GenerationOptionsProps {
 
 const GEMINI_MODELS: { id: GeminiModelId; label: string; hint: string }[] = [
   {
-    id: "gemini-3.1-pro-preview",
-    label: "3.1 Pro",
-    hint: "Deep paper reasoning",
-  },
-  {
     id: "gemini-3.8-flash",
     label: "3.8 Flash",
-    hint: "Fast frontier",
+    hint: "Free tier · Recommended",
   },
   {
     id: "gemini-3.6-flash",
     label: "3.6 Flash",
-    hint: "Balanced speed",
+    hint: "Free tier · Balanced",
+  },
+  {
+    id: "gemini-3.5-flash-lite",
+    label: "3.5 Flash-Lite",
+    hint: "Free tier · High quota",
   },
 ];
 
@@ -60,7 +60,7 @@ export function GenerationOptions({
       <div className="space-y-4">
         <div>
           <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-arc-muted">
-            Gemini Reasoning Model
+            Gemini Free-Tier Model (Auto-Fallback)
           </p>
           <div className="grid grid-cols-3 gap-2">
             {GEMINI_MODELS.map((m) => {
