@@ -48,8 +48,8 @@ export default function HomePage() {
     >
       <HeaderBar />
 
-      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-6 py-8 lg:grid-cols-12">
-        <div className="flex flex-col gap-5 lg:col-span-5">
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-12">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-5">
           <ApiKeyInput value={apiKey} onChange={setApiKey} />
           <PdfDropzone
             file={pdfFile}
@@ -76,7 +76,7 @@ export default function HomePage() {
           </button>
         </div>
 
-        <div className="flex flex-col gap-5 lg:col-span-7">
+        <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
           <LiveProgressFeed
             status={status}
             stages={stages}

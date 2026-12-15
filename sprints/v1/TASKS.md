@@ -1,6 +1,6 @@
 # Sprint v1 — Tasks
 
-## Status: In Progress
+## Status: Complete
 
 - [x] Task 1: Initialize Next.js 14 (App Router, TypeScript) project with Tailwind CSS and ARC Prize design tokens (P0)
   - Acceptance: `npm run dev` starts without errors; Tailwind renders `#0E0C0C` dark background, `#E3E1DF` text, `#FFD84D` primary accent, `#E53AA3` secondary accent, and sans/mono font variables
@@ -47,6 +47,7 @@
   - Files: src/components/GenerationOptions.tsx, src/app/page.tsx, src/app/api/generate/route.ts
   - Completed: 2026-12-15 — Implemented GenerationOptions (reasoning effort, PyTorch/JAX/NumPy stack, focus notes) wired to /api/generate; verified via Playwright E2E (9 tests) and 13 Vitest tests.
 
-- [ ] Task 10: Polish ARC Prize research UI, empty/error states, and cell outline navigation (P2)
+- [x] Task 10: Polish ARC Prize research UI, empty/error states, and cell outline navigation (P2)
   - Acceptance: Responsive layout on desktop/mobile, sticky section outline jump links in the notebook previewer, and crisp loading/empty/error states with ARC Prize grid styling
   - Files: src/components/SectionOutline.tsx, src/components/NotebookPreviewer.tsx, src/app/globals.css
+  - Completed: 2026-12-15 — Implemented sticky SectionOutline jump navigation, full-width previewer action bar, smooth scrolling/custom scrollbars, and responsive overflow fixes; verified via full Vitest (13 passed), npm run build, tsc --noEmit, and full Playwright E2E (10 passed across desktop and mobile).

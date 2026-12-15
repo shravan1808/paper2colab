@@ -81,7 +81,7 @@ export function ExportActions({ result }: ExportActionsProps) {
   };
 
   return (
-    <div data-testid="export-actions" className="flex flex-col items-end gap-2">
+    <div data-testid="export-actions" className="flex flex-col items-start gap-2">
       <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
@@ -148,7 +148,7 @@ export function ExportActions({ result }: ExportActionsProps) {
       {fallbackNotice && (
         <p
           data-testid="colab-launch-notice"
-          className="max-w-md border border-arc-border bg-arc-bg px-3 py-2 text-right font-mono text-[11px] text-arc-muted"
+          className="max-w-xl border border-arc-border bg-arc-bg px-3 py-2 text-left font-mono text-[11px] text-arc-muted"
         >
           Downloaded <span className="text-arc-yellow">{result.filename}</span>{" "}
           and opened Google Colab. In Colab, choose{" "}

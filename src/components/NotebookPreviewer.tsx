@@ -1,6 +1,7 @@
 "use client";
 
 import { NotebookCell } from "@/components/NotebookCell";
+import { SectionOutline } from "@/components/SectionOutline";
 import type { GenerationResult } from "@/types/notebook";
 
 interface NotebookPreviewerProps {
@@ -23,11 +24,11 @@ export function NotebookPreviewer({
   return (
     <section
       data-testid="notebook-previewer"
-      className="border border-arc-border bg-arc-surface"
+      className="min-w-0 border border-arc-border bg-arc-surface"
     >
       <div className="border-b border-arc-border p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-4">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="border border-arc-yellow/40 bg-arc-yellow/10 px-2 py-0.5 font-mono text-[11px] text-arc-yellow">
                 {filename}
@@ -48,20 +49,30 @@ export function NotebookPreviewer({
             </p>
           </div>
 
-          {headerActions && <div className="shrink-0">{headerActions}</div>}
+          {headerActions && (
+            <div className="flex justify-start border-t border-arc-border/70 pt-3">
+              {headerActions}
+            </div>
+          )}
         </div>
       </div>
+
+      <SectionOutline sections={spec.sections} />
 
       <div className="space-y-6 p-5">
         {spec.sections.map((section, sectionIdx) => {
           const sectionId = `nb-section-${sectionIdx}`;
           return (
-            <div key={sectionId} id={sectionId} className="space-y-3">
+            <div
+              key={sectionId}
+              id={sectionId}
+              className="scroll-mt-24 space-y-3"
+            >
               <div className="flex items-center justify-between border-b border-arc-border pb-2">
                 <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-arc-yellow">
                   {section.title}
                 </h3>
-                <span className="font-mono text-[11px] text-arc-muted">
+                <span className="shrink-0 font-mono text-[11px] text-arc-muted">
                   {section.cells.length}{" "}
                   {section.cells.length === 1 ? "cell" : "cells"}
                 </span>
