@@ -1,33 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { validateGeminiKeyFormat } from "@/lib/gemini-key";
 
 const STORAGE_KEY = "paper2colab_gemini_key";
 const REMEMBER_FLAG_KEY = "paper2colab_remember_gemini_key";
-
-export function validateGeminiKeyFormat(key: string): {
-  isValid: boolean;
-  message: string;
-} {
-  const trimmed = key.trim();
-  if (!trimmed) {
-    return {
-      isValid: false,
-      message: "Enter your Gemini API key (must start with AIza)",
-    };
-  }
-  if (!trimmed.startsWith("AIza") || trimmed.length < 20) {
-    return {
-      isValid: false,
-      message:
-        "Invalid format: Gemini API keys must start with AIza and be at least 20 characters",
-    };
-  }
-  return {
-    isValid: true,
-    message: "Valid format — used per-request and never stored on server",
-  };
-}
 
 interface ApiKeyInputProps {
   value: string;
@@ -117,7 +94,7 @@ export function ApiKeyInput({ value, onChange }: ApiKeyInputProps) {
           type={showKey ? "text" : "password"}
           value={value}
           onChange={(e) => handleKeyChange(e.target.value)}
-          placeholder="AIzaSy..."
+          placeholder="AQ... or AIza..."
           autoComplete="off"
           spellCheck={false}
           className="w-full border border-arc-border bg-arc-bg px-3.5 py-2.5 font-mono text-sm text-arc-text placeholder:text-arc-muted/50 focus:border-arc-yellow focus:outline-none"

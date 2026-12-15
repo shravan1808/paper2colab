@@ -8,9 +8,9 @@
   - Completed: 2026-12-15 — Initialized Next.js App Router + TypeScript + Tailwind CSS with ARC Prize theme tokens (`#0E0C0C`, `#E3E1DF`, `#FFD84D`, `#E53AA3`, sans/mono CSS vars), verified via `npm run build` and Playwright E2E (`1 passed`), and upgraded Next.js/Vitest via `npm audit fix --force` for 0 npm vulnerabilities.
 
 - [x] Task 2: Create main researcher workbench layout and Gemini API key input bar (P0)
-  - Acceptance: User can enter, mask/unmask, clear, and optionally remember (in `sessionStorage`) their Gemini API key with clear `AIza...` format validation feedback
+  - Acceptance: User can enter, mask/unmask, clear, and optionally remember (in `sessionStorage`) their Gemini API key (`AQ...`, `AIza...`, etc.) with clear format validation feedback
   - Files: src/app/page.tsx, src/components/HeaderBar.tsx, src/components/ApiKeyInput.tsx
-  - Completed: 2026-12-15 — Updated workbench header and ApiKeyInput for Gemini API keys (AIza... validation, sessionStorage persistence, show/hide, clear); verified via Playwright E2E.
+  - Completed: 2026-12-15 — Updated workbench header and ApiKeyInput for Gemini API keys (shared format validation supporting modern AQ. and legacy AIza keys, sessionStorage persistence, show/hide, clear); verified via Playwright E2E.
 
 - [x] Task 3: Build PDF upload dropzone with validation and paper metadata preview (P0)
   - Acceptance: Drag-and-drop or file picker accepts `.pdf` files (rejects non-PDF or oversized files with helpful error), displays file name/size, and allows replacing or clearing the PDF

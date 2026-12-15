@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { validateGeminiKeyFormat } from "@/lib/gemini-key";
 import { streamPaperToColab } from "@/lib/gemini-stream";
 import { validatePdfFile } from "@/lib/pdf-validation";
 import type {
@@ -42,9 +43,10 @@ export async function POST(request: Request) {
 
   const rawKey = formData.get("apiKey");
   const apiKey = typeof rawKey === "string" ? rawKey.trim() : "";
-  if (!apiKey || !apiKey.startsWith("AIza") || apiKey.length < 20) {
+  const keyValidation = validateGeminiKeyFormat(apiKey);
+  if (!keyValidation.isValid) {
     return NextResponse.json(
-      { error: "Please provide a valid Gemini API key starting with AIza." },
+      { error: keyValidation.message },
       { status: 400 }
     );
   }

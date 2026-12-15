@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { HeaderBar } from "@/components/HeaderBar";
-import { ApiKeyInput, validateGeminiKeyFormat } from "@/components/ApiKeyInput";
+import { ApiKeyInput } from "@/components/ApiKeyInput";
+import { validateGeminiKeyFormat } from "@/lib/gemini-key";
 import { PdfDropzone } from "@/components/PdfDropzone";
 import { LiveProgressFeed } from "@/components/LiveProgressFeed";
 import { NotebookPreviewer } from "@/components/NotebookPreviewer";

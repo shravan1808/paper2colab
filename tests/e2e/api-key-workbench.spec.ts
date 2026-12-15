@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 test.describe("Task 2: Researcher Workbench & Gemini API Key Input", () => {
-  test("validates, masks/unmasks, clears, and persists Gemini API key in sessionStorage", async ({
+  test("validates, accepts AQ. and AIza keys, masks/unmasks, clears, and persists in sessionStorage", async ({
     page,
   }) => {
     await page.goto("/");
@@ -18,13 +18,13 @@ test.describe("Task 2: Researcher Workbench & Gemini API Key Input", () => {
       fullPage: true,
     });
 
-    // Invalid key format shows warning feedback
-    await keyInput.fill("invalid-key");
+    // Too short / whitespace shows invalid format feedback
+    await keyInput.fill("short");
     const status = page.getByTestId("api-key-status");
-    await expect(status).toContainText("AIza");
+    await expect(status).toContainText("Invalid format");
 
-    // Enter valid-looking Gemini key and toggle visibility
-    await keyInput.fill("AIzaSyTestKey1234567890abcdef");
+    // Enter modern AQ. Google AI Studio Gemini key and toggle visibility
+    await keyInput.fill("AQ.Ab8RN6TestKey1234567890abcdef");
     await expect(status).toContainText("Valid format");
 
     const toggleBtn = page.getByTestId("toggle-key-visibility");
@@ -43,7 +43,7 @@ test.describe("Task 2: Researcher Workbench & Gemini API Key Input", () => {
     // Reload page and confirm key is restored from sessionStorage
     await page.reload();
     await expect(page.getByTestId("gemini-key-input")).toHaveValue(
-      "AIzaSyTestKey1234567890abcdef"
+      "AQ.Ab8RN6TestKey1234567890abcdef"
     );
 
     // Clear key removes it from input and sessionStorage

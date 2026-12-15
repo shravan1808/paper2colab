@@ -15,9 +15,9 @@ describe("POST /api/generate (Gemini API integration)", () => {
     vi.restoreAllMocks();
   });
 
-  it("returns 400 when Gemini API key is missing or invalid", async () => {
+  it("returns 400 when Gemini API key is missing or malformed", async () => {
     const form = new FormData();
-    form.append("apiKey", "sk-openai-wrong-key");
+    form.append("apiKey", "bad key");
     form.append(
       "file",
       new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
@@ -55,6 +55,71 @@ describe("POST /api/generate (Gemini API integration)", () => {
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toContain("PDF");
+  });
+
+  it("accepts modern AQ. Gemini API keys as well as AIza keys", async () => {
+    const fetchMock = vi.fn(async () => {
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(
+            new TextEncoder().encode(
+              `data: ${JSON.stringify({
+                candidates: [
+                  {
+                    content: {
+                      role: "model",
+                      parts: [
+                        {
+                          text: JSON.stringify({
+                            title: "Test",
+                            paperTitle: "Test Paper",
+                            summary: "Summary",
+                            sections: [
+                              {
+                                title: "1. Intro",
+                                cells: [{ cellType: "code", source: "print(1)" }],
+                              },
+                            ],
+                          }),
+                        },
+                      ],
+                    },
+                  },
+                ],
+              })}\n\n`
+            )
+          );
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append("model", "gemini-3.1-pro-preview");
+    form.append(
+      "file",
+      new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    const events = parseSseEvents(text);
+    expect(events.some((e) => e.type === "complete")).toBe(true);
   });
 
   it("streams thought deltas and structured notebook from Gemini streamGenerateContent", async () => {
