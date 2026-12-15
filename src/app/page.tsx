@@ -6,6 +6,7 @@ import { ApiKeyInput, validateOpenAiKeyFormat } from "@/components/ApiKeyInput";
 import { PdfDropzone } from "@/components/PdfDropzone";
 import { LiveProgressFeed } from "@/components/LiveProgressFeed";
 import { NotebookPreviewer } from "@/components/NotebookPreviewer";
+import { ExportActions } from "@/components/ExportActions";
 import { useNotebookGenerator } from "@/hooks/useNotebookGenerator";
 import type { GenerationOptions } from "@/types/notebook";
 
@@ -103,7 +104,12 @@ export default function HomePage() {
             </section>
           )}
 
-          {result && <NotebookPreviewer result={result} />}
+          {result && (
+            <NotebookPreviewer
+              result={result}
+              headerActions={<ExportActions result={result} />}
+            />
+          )}
         </div>
       </main>
     </div>

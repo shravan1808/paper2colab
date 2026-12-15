@@ -37,9 +37,10 @@
   - Files: src/components/NotebookPreviewer.tsx, src/components/NotebookCell.tsx
   - Completed: 2026-12-15 — Implemented NotebookPreviewer and NotebookCell with safe Markdown/Code rendering, section grouping, cell index badges, and clipboard copy; verified via 6 Playwright E2E tests and 11 Vitest tests.
 
-- [ ] Task 8: Implement `.ipynb` download and "Open in Colab" integration (P1)
+- [x] Task 8: Implement `.ipynb` download and "Open in Colab" integration (P1)
   - Acceptance: Clicking "Download .ipynb" downloads `[paper-slug].ipynb`; clicking "Open in Colab" either publishes via `POST /api/colab-gist` (when optional GitHub PAT is provided) to open `https://colab.research.google.com/gist/...` directly or downloads `.ipynb` and opens Google Colab upload flow with clear instructions
   - Files: src/app/api/colab-gist/route.ts, src/components/ExportActions.tsx
+  - Completed: 2026-12-15 — Implemented POST /api/colab-gist and ExportActions with one-click .ipynb download, GitHub Gist -> Colab URL publishing, and fallback Colab upload workflow; verified via 2 integration tests (13 Vitest) and 8 Playwright E2E tests.
 
 - [ ] Task 9: Add researcher generation controls (reasoning effort, framework, synthetic data rigor) (P1)
   - Acceptance: User can select `gpt-5.4` reasoning effort (`medium`/`high`), target framework (`PyTorch`, `JAX`, `NumPy/SciPy`), and focus notes before generating, and these options are passed into `/api/generate`
