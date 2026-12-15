@@ -32,9 +32,10 @@
   - Files: src/components/LiveProgressFeed.tsx, src/hooks/useNotebookGenerator.ts
   - Completed: 2026-12-15 — Implemented useNotebookGenerator SSE hook with AbortController cancel and LiveProgressFeed UI; verified via 2 new Playwright E2E tests (5 total E2E, 11 Vitest) and tsc.
 
-- [ ] Task 7: Build interactive Jupyter notebook cell previewer (P0)
+- [x] Task 7: Build interactive Jupyter notebook cell previewer (P0)
   - Acceptance: After generation, UI displays notebook title, section summary, and ordered Markdown and Code cells with clean formatting, cell index badges, and per-cell copy buttons
   - Files: src/components/NotebookPreviewer.tsx, src/components/NotebookCell.tsx
+  - Completed: 2026-12-15 — Implemented NotebookPreviewer and NotebookCell with safe Markdown/Code rendering, section grouping, cell index badges, and clipboard copy; verified via 6 Playwright E2E tests and 11 Vitest tests.
 
 - [ ] Task 8: Implement `.ipynb` download and "Open in Colab" integration (P1)
   - Acceptance: Clicking "Download .ipynb" downloads `[paper-slug].ipynb`; clicking "Open in Colab" either publishes via `POST /api/colab-gist` (when optional GitHub PAT is provided) to open `https://colab.research.google.com/gist/...` directly or downloads `.ipynb` and opens Google Colab upload flow with clear instructions

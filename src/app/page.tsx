@@ -5,6 +5,7 @@ import { HeaderBar } from "@/components/HeaderBar";
 import { ApiKeyInput, validateOpenAiKeyFormat } from "@/components/ApiKeyInput";
 import { PdfDropzone } from "@/components/PdfDropzone";
 import { LiveProgressFeed } from "@/components/LiveProgressFeed";
+import { NotebookPreviewer } from "@/components/NotebookPreviewer";
 import { useNotebookGenerator } from "@/hooks/useNotebookGenerator";
 import type { GenerationOptions } from "@/types/notebook";
 
@@ -102,22 +103,7 @@ export default function HomePage() {
             </section>
           )}
 
-          {result && (
-            <section
-              data-testid="generation-summary-ready"
-              className="border border-arc-yellow/40 bg-arc-surface p-6"
-            >
-              <p className="font-mono text-xs uppercase tracking-wider text-arc-yellow">
-                Notebook Ready: {result.filename}
-              </p>
-              <h2 className="mt-2 text-lg font-semibold text-arc-text">
-                {result.spec.title}
-              </h2>
-              <p className="mt-1 text-sm text-arc-muted">
-                {result.spec.summary}
-              </p>
-            </section>
-          )}
+          {result && <NotebookPreviewer result={result} />}
         </div>
       </main>
     </div>
