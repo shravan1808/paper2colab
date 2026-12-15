@@ -147,7 +147,10 @@ export function useNotebookGenerator() {
         while (true) {
           const { value, done } = await reader.read();
           if (done) break;
-          buffer += decoder.decode(value, { stream: true });
+          buffer = (buffer + decoder.decode(value, { stream: true })).replace(
+            /\r\n/g,
+            "\n"
+          );
 
           let sep = buffer.indexOf("\n\n");
           while (sep !== -1) {
@@ -164,6 +167,18 @@ export function useNotebookGenerator() {
               }
             }
             sep = buffer.indexOf("\n\n");
+          }
+        }
+
+        const trailing = buffer.trim();
+        if (trailing.startsWith("data: ")) {
+          try {
+            const parsed = JSON.parse(
+              trailing.slice(6)
+            ) as GenerationStreamEvent;
+            handleEvent(parsed);
+          } catch {
+            // Ignore malformed trailing frame
           }
         }
       } catch (err) {

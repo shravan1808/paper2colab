@@ -353,4 +353,121 @@ describe("POST /api/generate (Gemini API integration)", () => {
     ).toBe(true);
     expect(events.some((e) => e.type === "complete")).toBe(true);
   });
+
+  it("parses CRLF-delimited (\\r\\n\\r\\n) Gemini SSE frames and requests 65536 maxOutputTokens", async () => {
+    const mockSpec = {
+      title: "CRLF Test Notebook",
+      paperTitle: "CRLF Paper",
+      summary: "Summary",
+      sections: [
+        {
+          title: "1. Setup",
+          cells: [{ cellType: "code", source: "print('crlf ok')" }],
+        },
+      ],
+    };
+
+    const jsonStr = JSON.stringify(mockSpec);
+    const crlfSse = [
+      `data: ${JSON.stringify({
+        candidates: [{ content: { parts: [{ thought: true, text: "Thinking..." }] } }],
+      })}\r\n\r\n`,
+      `data: ${JSON.stringify({
+        candidates: [{ content: { parts: [{ text: jsonStr.slice(0, 40) }] } }],
+      })}\r\n\r\n`,
+      `data: ${JSON.stringify({
+        candidates: [
+          {
+            content: { parts: [{ text: jsonStr.slice(40) }] },
+            finishReason: "STOP",
+          },
+        ],
+      })}\r\n\r\n`,
+    ].join("");
+
+    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+      const payload = JSON.parse(String(init?.body ?? "{}"));
+      expect(payload.generationConfig?.maxOutputTokens).toBe(65536);
+
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(crlfSse));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append(
+      "file",
+      new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    const events = parseSseEvents(await res.text());
+    const complete = events.find((e) => e.type === "complete");
+    expect(complete).toBeDefined();
+  });
+
+  it("reports a clear message instead of raw Unexpected end of JSON input when MAX_TOKENS truncates output", async () => {
+    const truncatedSse = `data: ${JSON.stringify({
+      candidates: [
+        {
+          content: { parts: [{ text: '{"title": "Cut off' }] },
+          finishReason: "MAX_TOKENS",
+        },
+      ],
+    })}\n\n`;
+
+    const fetchMock = vi.fn(async () => {
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode(truncatedSse));
+          controller.close();
+        },
+      });
+      return new Response(stream, {
+        status: 200,
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append(
+      "file",
+      new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    const events = parseSseEvents(await res.text());
+    const err = events.find((e) => e.type === "error");
+    expect(err).toBeDefined();
+    if (err?.type === "error") {
+      expect(err.message).toContain("token limit");
+    }
+  });
 });

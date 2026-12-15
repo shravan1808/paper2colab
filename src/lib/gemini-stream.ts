@@ -75,6 +75,7 @@ function buildGeminiRequestBody(
     responseMimeType: "application/json",
     responseSchema: GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
     temperature: 0.2,
+    maxOutputTokens: 65536,
   };
 
   if (includeThinkingConfig) {
@@ -127,6 +128,7 @@ interface GeminiStreamChunk {
     content?: {
       parts?: GeminiStreamPart[];
     };
+    finishReason?: string;
   }>;
   error?: {
     message?: string;
@@ -247,6 +249,7 @@ export async function streamPaperToColab({
   let sseBuffer = "";
   let accumulatedOutput = "";
   let announcedSynthesis = false;
+  let lastFinishReason = "";
 
   const processEventBlock = (block: string) => {
     const dataLines = block
@@ -269,7 +272,12 @@ export async function streamPaperToColab({
       throw new Error(`Gemini streaming error: ${chunk.error.message}`);
     }
 
-    const parts = chunk.candidates?.[0]?.content?.parts ?? [];
+    const candidate = chunk.candidates?.[0];
+    if (candidate?.finishReason) {
+      lastFinishReason = candidate.finishReason;
+    }
+
+    const parts = candidate?.content?.parts ?? [];
     for (const part of parts) {
       if (typeof part.text !== "string" || !part.text) continue;
 
@@ -293,7 +301,10 @@ export async function streamPaperToColab({
   while (true) {
     const { value, done } = await reader.read();
     if (done) break;
-    sseBuffer += decoder.decode(value, { stream: true });
+    sseBuffer = (sseBuffer + decoder.decode(value, { stream: true })).replace(
+      /\r\n/g,
+      "\n"
+    );
 
     let boundary = sseBuffer.indexOf("\n\n");
     while (boundary !== -1) {
@@ -306,8 +317,13 @@ export async function streamPaperToColab({
     }
   }
 
-  if (sseBuffer.trim()) {
-    processEventBlock(sseBuffer.trim());
+  const trailing = sseBuffer.trim();
+  if (trailing) {
+    for (const block of trailing.split(/\n{2,}/)) {
+      if (block.trim()) {
+        processEventBlock(block.trim());
+      }
+    }
   }
 
   emit({
@@ -318,7 +334,31 @@ export async function streamPaperToColab({
     elapsedMs: elapsed(),
   });
 
-  const spec = parseNotebookSpec(accumulatedOutput);
+  const trimmedOutput = accumulatedOutput
+    .trim()
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/, "");
+
+  if (!trimmedOutput) {
+    throw new Error(
+      `Gemini returned an empty notebook response (finishReason: ${
+        lastFinishReason || "unknown"
+      }). Please retry or switch to Medium thinking level.`
+    );
+  }
+
+  let spec: GeneratedNotebookSpec;
+  try {
+    spec = parseNotebookSpec(trimmedOutput);
+  } catch (err) {
+    if (lastFinishReason === "MAX_TOKENS") {
+      throw new Error(
+        `Gemini hit the output token limit (${activeModel}) before finishing the notebook JSON. Try switching Gemini Thinking Level to Medium or narrowing Researcher Focus Notes.`
+      );
+    }
+    throw err;
+  }
+
   const notebook = buildColabNotebook(spec);
   const outFilename = `${slugifyPaperFilename(filename)}.ipynb`;
 
