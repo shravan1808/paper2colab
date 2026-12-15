@@ -42,9 +42,10 @@
   - Files: src/app/api/colab-gist/route.ts, src/components/ExportActions.tsx
   - Completed: 2026-12-15 — Implemented POST /api/colab-gist and ExportActions with one-click .ipynb download, GitHub Gist -> Colab URL publishing, and fallback Colab upload workflow; verified via 2 integration tests (13 Vitest) and 8 Playwright E2E tests.
 
-- [ ] Task 9: Add researcher generation controls (reasoning effort, framework, synthetic data rigor) (P1)
+- [x] Task 9: Add researcher generation controls (reasoning effort, framework, synthetic data rigor) (P1)
   - Acceptance: User can select `gpt-5.4` reasoning effort (`medium`/`high`), target framework (`PyTorch`, `JAX`, `NumPy/SciPy`), and focus notes before generating, and these options are passed into `/api/generate`
   - Files: src/components/GenerationOptions.tsx, src/app/page.tsx, src/app/api/generate/route.ts
+  - Completed: 2026-12-15 — Implemented GenerationOptions (reasoning effort, PyTorch/JAX/NumPy stack, focus notes) wired to /api/generate; verified via Playwright E2E (9 tests) and 13 Vitest tests.
 
 - [ ] Task 10: Polish ARC Prize research UI, empty/error states, and cell outline navigation (P2)
   - Acceptance: Responsive layout on desktop/mobile, sticky section outline jump links in the notebook previewer, and crisp loading/empty/error states with ARC Prize grid styling

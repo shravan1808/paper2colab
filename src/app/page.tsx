@@ -7,10 +7,11 @@ import { PdfDropzone } from "@/components/PdfDropzone";
 import { LiveProgressFeed } from "@/components/LiveProgressFeed";
 import { NotebookPreviewer } from "@/components/NotebookPreviewer";
 import { ExportActions } from "@/components/ExportActions";
+import { GenerationOptions } from "@/components/GenerationOptions";
 import { useNotebookGenerator } from "@/hooks/useNotebookGenerator";
-import type { GenerationOptions } from "@/types/notebook";
+import type { GenerationOptions as GenerationOptionsType } from "@/types/notebook";
 
-const DEFAULT_OPTIONS: GenerationOptions = {
+const DEFAULT_OPTIONS: GenerationOptionsType = {
   reasoningEffort: "high",
   framework: "PyTorch",
   focusNotes: "",
@@ -19,7 +20,7 @@ const DEFAULT_OPTIONS: GenerationOptions = {
 export default function HomePage() {
   const [apiKey, setApiKey] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [options] = useState<GenerationOptions>(DEFAULT_OPTIONS);
+  const [options, setOptions] = useState<GenerationOptionsType>(DEFAULT_OPTIONS);
 
   const {
     status,
@@ -53,6 +54,12 @@ export default function HomePage() {
           <PdfDropzone
             file={pdfFile}
             onFileSelect={setPdfFile}
+            disabled={status === "generating"}
+          />
+
+          <GenerationOptions
+            value={options}
+            onChange={setOptions}
             disabled={status === "generating"}
           />
 
