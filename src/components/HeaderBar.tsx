@@ -19,7 +19,7 @@ export function HeaderBar() {
               data-testid="accent-secondary-badge"
               className="inline-flex items-center border border-arc-magenta/40 bg-arc-magenta/10 px-2.5 py-0.5 text-[11px] font-mono uppercase tracking-widest text-arc-magenta"
             >
-              GPT-5.4 ENGINE
+              GEMINI REASONING ENGINE
             </span>
           </div>
           <div className="flex items-baseline gap-3">
@@ -39,8 +39,8 @@ export function HeaderBar() {
           data-testid="mono-sample"
           className="border border-arc-border bg-arc-bg px-3.5 py-2 font-mono text-xs text-arc-muted"
         >
-          <span className="text-arc-yellow">$</span> paper2colab --model gpt-5.4
-          --output tutorial.ipynb
+          <span className="text-arc-yellow">$</span> paper2colab --model
+          gemini-3.1-pro-preview --output tutorial.ipynb
         </div>
       </div>
     </header>

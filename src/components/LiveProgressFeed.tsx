@@ -101,7 +101,7 @@ export function LiveProgressFeed({
       <div className="mt-4 border border-arc-border bg-arc-bg p-3.5">
         <div className="mb-1.5 flex items-center justify-between">
           <span className="font-mono text-[11px] uppercase tracking-wider text-arc-magenta">
-            gpt-5.4 Live Reasoning Stream
+            Gemini Live Thinking Stream
           </span>
           {status === "generating" && (
             <span className="font-mono text-[11px] text-arc-muted">

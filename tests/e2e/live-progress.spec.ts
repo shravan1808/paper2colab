@@ -43,7 +43,7 @@ test.describe("Task 6: Live Generation Progress Feed", () => {
         {
           type: "stage",
           stage: "ingest",
-          message: "Encoding sparse-autoencoders.pdf and dispatching to gpt-5.4...",
+          message: "Encoding sparse-autoencoders.pdf and dispatching to Gemini (gemini-3.1-pro-preview)...",
           elapsedMs: 120,
         },
         {
@@ -79,8 +79,8 @@ test.describe("Task 6: Live Generation Progress Feed", () => {
     await page.goto("/");
 
     await page
-      .getByTestId("openai-key-input")
-      .fill("sk-proj-test1234567890abcdef");
+      .getByTestId("gemini-key-input")
+      .fill("AIzaSyTestKey1234567890abcdef");
     await page.getByTestId("pdf-file-input").setInputFiles({
       name: "sparse-autoencoders.pdf",
       mimeType: "application/pdf",
@@ -111,14 +111,14 @@ test.describe("Task 6: Live Generation Progress Feed", () => {
       await route.fulfill({
         status: 401,
         contentType: "application/json",
-        body: JSON.stringify({ error: "Invalid OpenAI API key provided." }),
+        body: JSON.stringify({ error: "Invalid Gemini API key provided." }),
       });
     });
 
     await page.goto("/");
     await page
-      .getByTestId("openai-key-input")
-      .fill("sk-proj-test1234567890abcdef");
+      .getByTestId("gemini-key-input")
+      .fill("AIzaSyTestKey1234567890abcdef");
     await page.getByTestId("pdf-file-input").setInputFiles({
       name: "paper.pdf",
       mimeType: "application/pdf",
@@ -129,7 +129,7 @@ test.describe("Task 6: Live Generation Progress Feed", () => {
 
     const errorAlert = page.getByTestId("generation-error");
     await expect(errorAlert).toBeVisible();
-    await expect(errorAlert).toContainText("Invalid OpenAI API key");
+    await expect(errorAlert).toContainText("Invalid Gemini API key");
 
     await page.screenshot({
       path: "tests/screenshots/task6-03-generation-error.png",

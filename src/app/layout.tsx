@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Paper2Colab — Research Paper to Google Colab Tutorial",
   description:
-    "Synthesize structured, researcher-grade Google Colab tutorial notebooks from research paper PDFs using OpenAI gpt-5.4.",
+    "Synthesize structured, researcher-grade Google Colab tutorial notebooks from research paper PDFs using Google Gemini reasoning models.",
 };
 
 export default function RootLayout({

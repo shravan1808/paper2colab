@@ -1,6 +1,7 @@
 "use client";
 
 import type {
+  GeminiModelId,
   GenerationOptions as GenerationOptionsType,
   ReasoningEffort,
   TargetFramework,
@@ -11,6 +12,24 @@ interface GenerationOptionsProps {
   onChange: (next: GenerationOptionsType) => void;
   disabled?: boolean;
 }
+
+const GEMINI_MODELS: { id: GeminiModelId; label: string; hint: string }[] = [
+  {
+    id: "gemini-3.1-pro-preview",
+    label: "3.1 Pro",
+    hint: "Deep paper reasoning",
+  },
+  {
+    id: "gemini-3.8-flash",
+    label: "3.8 Flash",
+    hint: "Fast frontier",
+  },
+  {
+    id: "gemini-3.6-flash",
+    label: "3.6 Flash",
+    hint: "Balanced speed",
+  },
+];
 
 const EFFORT_OPTIONS: { id: ReasoningEffort; label: string; hint: string }[] = [
   { id: "high", label: "High", hint: "Deep derivations & ablations" },
@@ -41,7 +60,39 @@ export function GenerationOptions({
       <div className="space-y-4">
         <div>
           <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-arc-muted">
-            gpt-5.4 Reasoning Effort
+            Gemini Reasoning Model
+          </p>
+          <div className="grid grid-cols-3 gap-2">
+            {GEMINI_MODELS.map((m) => {
+              const active = value.model === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  data-testid={`model-${m.id}`}
+                  disabled={disabled}
+                  onClick={() => onChange({ ...value, model: m.id })}
+                  className={`border px-2.5 py-2 text-left transition-colors disabled:opacity-50 ${
+                    active
+                      ? "border-arc-yellow bg-arc-yellow/10 text-arc-yellow"
+                      : "border-arc-border bg-arc-bg text-arc-muted hover:border-arc-muted hover:text-arc-text"
+                  }`}
+                >
+                  <div className="font-mono text-xs font-semibold">
+                    {m.label}
+                  </div>
+                  <div className="mt-0.5 font-mono text-[10px] opacity-80">
+                    {m.hint}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <p className="mb-1.5 font-mono text-[11px] uppercase tracking-wider text-arc-muted">
+            Gemini Thinking Level
           </p>
           <div className="grid grid-cols-2 gap-2">
             {EFFORT_OPTIONS.map((opt) => {

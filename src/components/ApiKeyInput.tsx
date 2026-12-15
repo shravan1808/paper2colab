@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-const STORAGE_KEY = "paper2colab_openai_key";
-const REMEMBER_FLAG_KEY = "paper2colab_remember_key";
+const STORAGE_KEY = "paper2colab_gemini_key";
+const REMEMBER_FLAG_KEY = "paper2colab_remember_gemini_key";
 
-export function validateOpenAiKeyFormat(key: string): {
+export function validateGeminiKeyFormat(key: string): {
   isValid: boolean;
   message: string;
 } {
@@ -13,14 +13,14 @@ export function validateOpenAiKeyFormat(key: string): {
   if (!trimmed) {
     return {
       isValid: false,
-      message: "Enter your OpenAI API key (must start with sk-)",
+      message: "Enter your Gemini API key (must start with AIza)",
     };
   }
-  if (!trimmed.startsWith("sk-") || trimmed.length < 20) {
+  if (!trimmed.startsWith("AIza") || trimmed.length < 20) {
     return {
       isValid: false,
       message:
-        "Invalid format: OpenAI keys must start with sk- and be at least 20 characters",
+        "Invalid format: Gemini API keys must start with AIza and be at least 20 characters",
     };
   }
   return {
@@ -91,7 +91,7 @@ export function ApiKeyInput({ value, onChange }: ApiKeyInputProps) {
     }
   };
 
-  const validation = validateOpenAiKeyFormat(value);
+  const validation = validateGeminiKeyFormat(value);
 
   return (
     <section
@@ -100,24 +100,24 @@ export function ApiKeyInput({ value, onChange }: ApiKeyInputProps) {
     >
       <div className="mb-3 flex items-center justify-between gap-2">
         <label
-          htmlFor="openai-api-key"
+          htmlFor="gemini-api-key"
           className="text-xs font-mono uppercase tracking-wider text-arc-text"
         >
-          01 / OpenAI API Key
+          01 / Gemini API Key
         </label>
         <span className="text-[11px] font-mono text-arc-muted">
-          Model: gpt-5.4
+          Google AI Studio
         </span>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
-          id="openai-api-key"
-          data-testid="openai-key-input"
+          id="gemini-api-key"
+          data-testid="gemini-key-input"
           type={showKey ? "text" : "password"}
           value={value}
           onChange={(e) => handleKeyChange(e.target.value)}
-          placeholder="sk-proj-..."
+          placeholder="AIzaSy..."
           autoComplete="off"
           spellCheck={false}
           className="w-full border border-arc-border bg-arc-bg px-3.5 py-2.5 font-mono text-sm text-arc-text placeholder:text-arc-muted/50 focus:border-arc-yellow focus:outline-none"

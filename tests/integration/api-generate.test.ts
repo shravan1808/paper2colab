@@ -10,14 +10,14 @@ function parseSseEvents(rawText: string): GenerationStreamEvent[] {
     .map((block) => JSON.parse(block.slice(6)) as GenerationStreamEvent);
 }
 
-describe("POST /api/generate integration", () => {
+describe("POST /api/generate (Gemini API integration)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("returns 400 when OpenAI API key is missing or invalid", async () => {
+  it("returns 400 when Gemini API key is missing or invalid", async () => {
     const form = new FormData();
-    form.append("apiKey", "bad-key");
+    form.append("apiKey", "sk-openai-wrong-key");
     form.append(
       "file",
       new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
@@ -33,12 +33,12 @@ describe("POST /api/generate integration", () => {
     const res = await POST(req);
     expect(res.status).toBe(400);
     const body = await res.json();
-    expect(body.error).toContain("OpenAI API key");
+    expect(body.error).toContain("Gemini API key");
   });
 
   it("returns 400 when PDF file is missing or invalid", async () => {
     const form = new FormData();
-    form.append("apiKey", "sk-proj-validtestkey1234567890");
+    form.append("apiKey", "AIzaSyTestGeminiKey1234567890abcdef");
     form.append(
       "file",
       new File([Buffer.from("plain text")], "notes.txt", {
@@ -57,18 +57,20 @@ describe("POST /api/generate integration", () => {
     expect(body.error).toContain("PDF");
   });
 
-  it("streams stage/delta SSE events from gpt-5.4 and emits assembled nbformat v4.5 notebook", async () => {
+  it("streams thought deltas and structured notebook from Gemini streamGenerateContent", async () => {
     const mockSpec = {
       title: "Diffusion Policy Replication Tutorial",
       paperTitle: "Diffusion Policy",
-      summary: "Score-based action generation on realistic synthetic 2D manipulation trajectories.",
+      summary:
+        "Score-based action generation on realistic synthetic 2D manipulation trajectories.",
       sections: [
         {
           title: "1. Setup & Synthetic Trajectory Generator",
           cells: [
             {
               cellType: "markdown",
-              source: "# Diffusion Policy\n\nScore matching over action horizons.",
+              source:
+                "# Diffusion Policy\n\nScore matching over action horizons.",
             },
             {
               cellType: "code",
@@ -83,37 +85,88 @@ describe("POST /api/generate integration", () => {
     const part1 = jsonString.slice(0, 60);
     const part2 = jsonString.slice(60);
 
-    const ssePayload = [
-      `event: response.created\ndata: ${JSON.stringify({ type: "response.created" })}\n\n`,
-      `event: response.reasoning_summary_text.delta\ndata: ${JSON.stringify({ type: "response.reasoning_summary_text.delta", delta: "Extracting DDPM noise schedule equations..." })}\n\n`,
-      `event: response.output_text.delta\ndata: ${JSON.stringify({ type: "response.output_text.delta", delta: part1 })}\n\n`,
-      `event: response.output_text.delta\ndata: ${JSON.stringify({ type: "response.output_text.delta", delta: part2 })}\n\n`,
-      `event: response.completed\ndata: ${JSON.stringify({ type: "response.completed", response: { output_text: jsonString } })}\n\n`,
+    const geminiSsePayload = [
+      `data: ${JSON.stringify({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [
+                {
+                  thought: true,
+                  text: "Extracting DDPM noise schedule equations from Section 3...",
+                },
+              ],
+            },
+          },
+        ],
+      })}\n\n`,
+      `data: ${JSON.stringify({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [{ text: part1 }],
+            },
+          },
+        ],
+      })}\n\n`,
+      `data: ${JSON.stringify({
+        candidates: [
+          {
+            content: {
+              role: "model",
+              parts: [{ text: part2 }],
+            },
+          },
+        ],
+      })}\n\n`,
     ].join("");
 
-    const fetchMock = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
-      const payload = JSON.parse(String(init?.body ?? "{}"));
-      expect(payload.model).toBe("gpt-5.4");
-      expect(payload.stream).toBe(true);
-      expect(payload.reasoning?.effort).toBe("high");
+    const fetchMock = vi.fn(
+      async (url: string | URL | Request, init?: RequestInit) => {
+        const urlStr = String(url);
+        expect(urlStr).toBe(
+          "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-pro-preview:streamGenerateContent?alt=sse"
+        );
+        const headers = init?.headers as Record<string, string>;
+        expect(headers["x-goog-api-key"]).toBe(
+          "AIzaSyTestGeminiKey1234567890abcdef"
+        );
 
-      const stream = new ReadableStream({
-        start(controller) {
-          controller.enqueue(new TextEncoder().encode(ssePayload));
-          controller.close();
-        },
-      });
+        const payload = JSON.parse(String(init?.body ?? "{}"));
+        expect(payload.generationConfig?.responseMimeType).toBe(
+          "application/json"
+        );
+        expect(payload.generationConfig?.thinkingConfig?.includeThoughts).toBe(
+          true
+        );
+        expect(payload.generationConfig?.thinkingConfig?.thinkingLevel).toBe(
+          "HIGH"
+        );
+        expect(payload.contents?.[0]?.parts?.[0]?.inlineData?.mimeType).toBe(
+          "application/pdf"
+        );
 
-      return new Response(stream, {
-        status: 200,
-        headers: { "Content-Type": "text/event-stream" },
-      });
-    });
+        const stream = new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode(geminiSsePayload));
+            controller.close();
+          },
+        });
+
+        return new Response(stream, {
+          status: 200,
+          headers: { "Content-Type": "text/event-stream" },
+        });
+      }
+    );
 
     vi.stubGlobal("fetch", fetchMock);
 
     const form = new FormData();
-    form.append("apiKey", "sk-proj-validtestkey1234567890");
+    form.append("apiKey", "AIzaSyTestGeminiKey1234567890abcdef");
+    form.append("model", "gemini-3.1-pro-preview");
     form.append("reasoningEffort", "high");
     form.append("framework", "PyTorch");
     form.append(
@@ -140,7 +193,9 @@ describe("POST /api/generate integration", () => {
     const complete = events.find((e) => e.type === "complete");
 
     expect(stages.length).toBeGreaterThanOrEqual(2);
-    expect(deltas.some((d) => d.type === "delta" && d.text.includes("DDPM"))).toBe(true);
+    expect(
+      deltas.some((d) => d.type === "delta" && d.text.includes("DDPM"))
+    ).toBe(true);
     expect(complete).toBeDefined();
 
     if (complete?.type === "complete") {

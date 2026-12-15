@@ -1,71 +1,62 @@
 import type { GenerationOptions } from "@/types/notebook";
 
-export const NOTEBOOK_RESPONSE_FORMAT = {
-  type: "json_schema" as const,
-  name: "colab_replication_notebook",
-  strict: true,
-  schema: {
-    type: "object",
-    additionalProperties: false,
-    required: ["title", "paperTitle", "summary", "sections"],
-    properties: {
-      title: {
-        type: "string",
-        description: "Full tutorial title for the Google Colab notebook",
-      },
-      paperTitle: {
-        type: "string",
-        description: "Exact title of the research paper extracted from the PDF",
-      },
-      summary: {
-        type: "string",
-        description:
-          "Concise 2-3 sentence technical overview of what this notebook replicates and validates",
-      },
-      sections: {
-        type: "array",
-        minItems: 1,
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: ["title", "cells"],
-          properties: {
-            title: {
-              type: "string",
-              description: "Section heading (e.g. '1. Mathematical Formulation')",
-            },
-            cells: {
-              type: "array",
-              minItems: 1,
-              items: {
-                type: "object",
-                additionalProperties: false,
-                required: ["cellType", "source"],
-                properties: {
-                  cellType: {
-                    type: "string",
-                    enum: ["markdown", "code"],
-                  },
-                  source: {
-                    type: "string",
-                    description:
-                      "Complete, self-contained cell contents (Markdown with LaTeX or runnable Python code)",
-                  },
+export const GEMINI_NOTEBOOK_RESPONSE_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    title: {
+      type: "STRING",
+      description: "Full tutorial title for the Google Colab notebook",
+    },
+    paperTitle: {
+      type: "STRING",
+      description: "Exact title of the research paper extracted from the PDF",
+    },
+    summary: {
+      type: "STRING",
+      description:
+        "Concise 2-3 sentence technical overview of what this notebook replicates and validates",
+    },
+    sections: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          title: {
+            type: "STRING",
+            description:
+              "Section heading (e.g. '1. Mathematical Formulation')",
+          },
+          cells: {
+            type: "ARRAY",
+            items: {
+              type: "OBJECT",
+              properties: {
+                cellType: {
+                  type: "STRING",
+                  enum: ["markdown", "code"],
+                },
+                source: {
+                  type: "STRING",
+                  description:
+                    "Complete, self-contained cell contents (Markdown with LaTeX or runnable Python code)",
                 },
               },
+              required: ["cellType", "source"],
             },
           },
         },
+        required: ["title", "cells"],
       },
     },
   },
+  required: ["title", "paperTitle", "summary", "sections"],
 };
 
 export function buildPaperToColabInstructions(
   options: GenerationOptions
 ): string {
   return [
-    "You are a Principal Research Scientist at a frontier AI lab (OpenAI / DeepMind) writing an authoritative, runnable Google Colab replication tutorial from the attached research paper PDF.",
+    "You are a Principal Research Scientist at a frontier AI lab (Google DeepMind / OpenAI) writing an authoritative, runnable Google Colab replication tutorial from the attached research paper PDF.",
     "",
     "Target quality bar:",
     "- Write for ML researchers and engineers who want to deeply understand, verify, and extend the paper's core algorithms.",
@@ -99,7 +90,7 @@ export function buildPaperToColabUserPrompt(
   return [
     `Attached PDF filename: ${filename}`,
     `Preferred implementation stack: ${options.framework}`,
-    `Reasoning depth requested: ${options.reasoningEffort}`,
+    `Thinking depth requested: ${options.reasoningEffort}`,
     focusClause,
     "",
     "Read the attached research paper PDF thoroughly (equations, algorithm pseudocode, architecture details, loss terms, hyperparameters) and generate the complete structured Colab tutorial JSON.",

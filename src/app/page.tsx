@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { HeaderBar } from "@/components/HeaderBar";
-import { ApiKeyInput, validateOpenAiKeyFormat } from "@/components/ApiKeyInput";
+import { ApiKeyInput, validateGeminiKeyFormat } from "@/components/ApiKeyInput";
 import { PdfDropzone } from "@/components/PdfDropzone";
 import { LiveProgressFeed } from "@/components/LiveProgressFeed";
 import { NotebookPreviewer } from "@/components/NotebookPreviewer";
@@ -12,6 +12,7 @@ import { useNotebookGenerator } from "@/hooks/useNotebookGenerator";
 import type { GenerationOptions as GenerationOptionsType } from "@/types/notebook";
 
 const DEFAULT_OPTIONS: GenerationOptionsType = {
+  model: "gemini-3.1-pro-preview",
   reasoningEffort: "high",
   framework: "PyTorch",
   focusNotes: "",
@@ -33,7 +34,7 @@ export default function HomePage() {
     cancel,
   } = useNotebookGenerator();
 
-  const keyValid = validateOpenAiKeyFormat(apiKey).isValid;
+  const keyValid = validateGeminiKeyFormat(apiKey).isValid;
   const canGenerate = keyValid && Boolean(pdfFile) && status !== "generating";
 
   const handleGenerate = () => {
@@ -96,7 +97,7 @@ export default function HomePage() {
                   Notebook Preview &amp; Synthesis Stream
                 </h2>
                 <p className="mt-2 max-w-xl text-sm leading-relaxed text-arc-muted">
-                  Enter your OpenAI API key and upload a paper PDF to synthesize
+                  Enter your Gemini API key and upload a paper PDF to synthesize
                   a structured, Colab-ready replication tutorial with realistic
                   synthetic data pipelines.
                 </p>

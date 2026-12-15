@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { streamPaperToColab } from "@/lib/openai-stream";
+import { streamPaperToColab } from "@/lib/gemini-stream";
 import { validatePdfFile } from "@/lib/pdf-validation";
 import type {
+  GeminiModelId,
   GenerationOptions,
   GenerationStreamEvent,
   ReasoningEffort,
@@ -9,6 +10,13 @@ import type {
 } from "@/types/notebook";
 
 export const runtime = "nodejs";
+
+function parseGeminiModel(raw: FormDataEntryValue | null): GeminiModelId {
+  if (raw === "gemini-3.8-flash" || raw === "gemini-3.6-flash") {
+    return raw;
+  }
+  return "gemini-3.1-pro-preview";
+}
 
 function parseReasoningEffort(raw: FormDataEntryValue | null): ReasoningEffort {
   return raw === "medium" ? "medium" : "high";
@@ -34,9 +42,9 @@ export async function POST(request: Request) {
 
   const rawKey = formData.get("apiKey");
   const apiKey = typeof rawKey === "string" ? rawKey.trim() : "";
-  if (!apiKey || !apiKey.startsWith("sk-") || apiKey.length < 20) {
+  if (!apiKey || !apiKey.startsWith("AIza") || apiKey.length < 20) {
     return NextResponse.json(
-      { error: "Please provide a valid OpenAI API key starting with sk-." },
+      { error: "Please provide a valid Gemini API key starting with AIza." },
       { status: 400 }
     );
   }
@@ -63,10 +71,10 @@ export async function POST(request: Request) {
 
   const rawNotes = formData.get("focusNotes");
   const options: GenerationOptions = {
+    model: parseGeminiModel(formData.get("model")),
     reasoningEffort: parseReasoningEffort(formData.get("reasoningEffort")),
     framework: parseFramework(formData.get("framework")),
-    focusNotes:
-      typeof rawNotes === "string" ? rawNotes.slice(0, 1000) : "",
+    focusNotes: typeof rawNotes === "string" ? rawNotes.slice(0, 1000) : "",
   };
 
   const pdfBuffer = await fileEntry.arrayBuffer();

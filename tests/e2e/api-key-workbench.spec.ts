@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Task 2: Researcher Workbench & OpenAI API Key Input", () => {
-  test("validates, masks/unmasks, clears, and persists API key in sessionStorage", async ({
+test.describe("Task 2: Researcher Workbench & Gemini API Key Input", () => {
+  test("validates, masks/unmasks, clears, and persists Gemini API key in sessionStorage", async ({
     page,
   }) => {
     await page.goto("/");
@@ -9,7 +9,7 @@ test.describe("Task 2: Researcher Workbench & OpenAI API Key Input", () => {
     const header = page.getByTestId("header-bar");
     await expect(header).toBeVisible();
 
-    const keyInput = page.getByTestId("openai-key-input");
+    const keyInput = page.getByTestId("gemini-key-input");
     await expect(keyInput).toBeVisible();
     await expect(keyInput).toHaveAttribute("type", "password");
 
@@ -21,10 +21,10 @@ test.describe("Task 2: Researcher Workbench & OpenAI API Key Input", () => {
     // Invalid key format shows warning feedback
     await keyInput.fill("invalid-key");
     const status = page.getByTestId("api-key-status");
-    await expect(status).toContainText("sk-");
+    await expect(status).toContainText("AIza");
 
-    // Enter valid-looking OpenAI key and toggle visibility
-    await keyInput.fill("sk-proj-test1234567890abcdef");
+    // Enter valid-looking Gemini key and toggle visibility
+    await keyInput.fill("AIzaSyTestKey1234567890abcdef");
     await expect(status).toContainText("Valid format");
 
     const toggleBtn = page.getByTestId("toggle-key-visibility");
@@ -42,13 +42,13 @@ test.describe("Task 2: Researcher Workbench & OpenAI API Key Input", () => {
 
     // Reload page and confirm key is restored from sessionStorage
     await page.reload();
-    await expect(page.getByTestId("openai-key-input")).toHaveValue(
-      "sk-proj-test1234567890abcdef"
+    await expect(page.getByTestId("gemini-key-input")).toHaveValue(
+      "AIzaSyTestKey1234567890abcdef"
     );
 
     // Clear key removes it from input and sessionStorage
     await page.getByTestId("clear-key-button").click();
-    await expect(page.getByTestId("openai-key-input")).toHaveValue("");
+    await expect(page.getByTestId("gemini-key-input")).toHaveValue("");
 
     await page.screenshot({
       path: "tests/screenshots/task2-03-key-cleared.png",

@@ -56,8 +56,8 @@ test.describe("Task 8: Download .ipynb & Open in Colab", () => {
 
     await page.goto("/");
     await page
-      .getByTestId("openai-key-input")
-      .fill("sk-proj-test1234567890abcdef");
+      .getByTestId("gemini-key-input")
+      .fill("AIzaSyTestKey1234567890abcdef");
     await page.getByTestId("pdf-file-input").setInputFiles({
       name: "dpo-alignment.pdf",
       mimeType: "application/pdf",

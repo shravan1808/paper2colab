@@ -56,10 +56,16 @@ export interface JupyterNotebook {
   cells: JupyterCell[];
 }
 
+export type GeminiModelId =
+  | "gemini-3.1-pro-preview"
+  | "gemini-3.8-flash"
+  | "gemini-3.6-flash";
+
 export type ReasoningEffort = "medium" | "high";
 export type TargetFramework = "PyTorch" | "JAX" | "NumPy/SciPy";
 
 export interface GenerationOptions {
+  model: GeminiModelId;
   reasoningEffort: ReasoningEffort;
   framework: TargetFramework;
   focusNotes: string;

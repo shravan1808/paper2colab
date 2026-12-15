@@ -66,8 +66,8 @@ test.describe("Task 7: Interactive Jupyter Notebook Cell Previewer", () => {
 
     await page.goto("/");
     await page
-      .getByTestId("openai-key-input")
-      .fill("sk-proj-test1234567890abcdef");
+      .getByTestId("gemini-key-input")
+      .fill("AIzaSyTestKey1234567890abcdef");
     await page.getByTestId("pdf-file-input").setInputFiles({
       name: "grpo-reasoning.pdf",
       mimeType: "application/pdf",

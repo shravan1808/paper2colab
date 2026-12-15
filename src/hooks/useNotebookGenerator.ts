@@ -75,7 +75,7 @@ export function useNotebookGenerator() {
       setStages([
         {
           stage: "prepare",
-          message: `Preparing ${file.name} for gpt-5.4 paper analysis...`,
+          message: `Preparing ${file.name} for Gemini (${options.model}) paper analysis...`,
           elapsedMs: 0,
         },
       ]);
@@ -88,6 +88,7 @@ export function useNotebookGenerator() {
         const formData = new FormData();
         formData.append("apiKey", apiKey.trim());
         formData.append("file", file);
+        formData.append("model", options.model);
         formData.append("reasoningEffort", options.reasoningEffort);
         formData.append("framework", options.framework);
         formData.append("focusNotes", options.focusNotes);

@@ -3,7 +3,7 @@ import { slugifyPaperFilename } from "@/lib/pdf-validation";
 import {
   buildPaperToColabInstructions,
   buildPaperToColabUserPrompt,
-  NOTEBOOK_RESPONSE_FORMAT,
+  GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
 } from "@/lib/prompts/paper-to-colab";
 import type {
   GeneratedNotebookSpec,
@@ -11,10 +11,10 @@ import type {
   GenerationStreamEvent,
 } from "@/types/notebook";
 
-const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
+const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 
 /**
- * Validates and parses the structured JSON returned by gpt-5.4 into a GeneratedNotebookSpec.
+ * Validates and parses the structured JSON returned by Gemini into a GeneratedNotebookSpec.
  */
 export function parseNotebookSpec(rawText: string): GeneratedNotebookSpec {
   const parsed = JSON.parse(rawText) as Partial<GeneratedNotebookSpec>;
@@ -46,16 +46,16 @@ export function parseNotebookSpec(rawText: string): GeneratedNotebookSpec {
   return parsed as GeneratedNotebookSpec;
 }
 
-function extractErrorMessage(bodyText: string, status: number): string {
+function extractGeminiErrorMessage(bodyText: string, status: number): string {
   try {
     const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
     if (parsed?.error?.message) {
-      return `OpenAI API error (${status}): ${parsed.error.message}`;
+      return `Gemini API error (${status}): ${parsed.error.message}`;
     }
   } catch {
     // Non-JSON error body
   }
-  return `OpenAI API request failed with status ${status}.`;
+  return `Gemini API request failed with status ${status}.`;
 }
 
 export interface StreamPaperParams {
@@ -67,9 +67,25 @@ export interface StreamPaperParams {
   emit: (event: GenerationStreamEvent) => void;
 }
 
+interface GeminiStreamPart {
+  thought?: boolean;
+  text?: string;
+}
+
+interface GeminiStreamChunk {
+  candidates?: Array<{
+    content?: {
+      parts?: GeminiStreamPart[];
+    };
+  }>;
+  error?: {
+    message?: string;
+  };
+}
+
 /**
- * Streams a research paper PDF through OpenAI's gpt-5.4 Responses API and emits
- * live stage updates, reasoning/output deltas, and the final assembled .ipynb notebook.
+ * Streams a research paper PDF through Google Gemini's streamGenerateContent SSE API
+ * and emits live stage updates, thinking deltas, and the final assembled .ipynb notebook.
  */
 export async function streamPaperToColab({
   apiKey,
@@ -85,45 +101,51 @@ export async function streamPaperToColab({
   emit({
     type: "stage",
     stage: "ingest",
-    message: `Encoding ${filename} and dispatching to gpt-5.4 (${options.reasoningEffort} reasoning)...`,
+    message: `Encoding ${filename} and dispatching to Gemini (${options.model}, ${options.reasoningEffort} thinking)...`,
     elapsedMs: elapsed(),
   });
 
   const base64Pdf = Buffer.from(pdfBuffer).toString("base64");
   const requestBody = {
-    model: "gpt-5.4",
-    reasoning: {
-      effort: options.reasoningEffort,
-      summary: "auto",
+    systemInstruction: {
+      parts: [{ text: buildPaperToColabInstructions(options) }],
     },
-    instructions: buildPaperToColabInstructions(options),
-    input: [
+    contents: [
       {
         role: "user",
-        content: [
+        parts: [
           {
-            type: "input_file",
-            filename,
-            file_data: `data:application/pdf;base64,${base64Pdf}`,
+            inlineData: {
+              mimeType: "application/pdf",
+              data: base64Pdf,
+            },
           },
           {
-            type: "input_text",
             text: buildPaperToColabUserPrompt(filename, options),
           },
         ],
       },
     ],
-    text: {
-      format: NOTEBOOK_RESPONSE_FORMAT,
+    generationConfig: {
+      responseMimeType: "application/json",
+      responseSchema: GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
+      temperature: 0.2,
+      thinkingConfig: {
+        includeThoughts: true,
+        thinkingLevel: options.reasoningEffort === "medium" ? "MEDIUM" : "HIGH",
+      },
     },
-    stream: true,
   };
 
-  const response = await fetch(OPENAI_RESPONSES_URL, {
+  const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(
+    options.model
+  )}:streamGenerateContent?alt=sse`;
+
+  const response = await fetch(endpoint, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey.trim()}`,
+      "x-goog-api-key": apiKey.trim(),
     },
     body: JSON.stringify(requestBody),
     signal,
@@ -131,13 +153,14 @@ export async function streamPaperToColab({
 
   if (!response.ok || !response.body) {
     const errorText = await response.text().catch(() => "");
-    throw new Error(extractErrorMessage(errorText, response.status));
+    throw new Error(extractGeminiErrorMessage(errorText, response.status));
   }
 
   emit({
     type: "stage",
     stage: "reasoning",
-    message: "Reading paper equations, algorithm pseudocode, and experimental setup...",
+    message:
+      "Reading paper equations, algorithm pseudocode, and experimental setup...",
     elapsedMs: elapsed(),
   });
 
@@ -145,84 +168,47 @@ export async function streamPaperToColab({
   const decoder = new TextDecoder();
   let sseBuffer = "";
   let accumulatedOutput = "";
-  let completedOutputText = "";
   let announcedSynthesis = false;
 
   const processEventBlock = (block: string) => {
-    const lines = block.split(/\r?\n/);
-    let eventName = "";
-    const dataLines: string[] = [];
-
-    for (const line of lines) {
-      if (line.startsWith("event:")) {
-        eventName = line.slice(6).trim();
-      } else if (line.startsWith("data:")) {
-        dataLines.push(line.slice(5).trim());
-      }
-    }
+    const dataLines = block
+      .split(/\r?\n/)
+      .filter((line) => line.startsWith("data:"))
+      .map((line) => line.slice(5).trim());
 
     if (dataLines.length === 0) return;
     const rawData = dataLines.join("\n");
     if (rawData === "[DONE]") return;
 
-    let payload: Record<string, unknown>;
+    let chunk: GeminiStreamChunk;
     try {
-      payload = JSON.parse(rawData) as Record<string, unknown>;
+      chunk = JSON.parse(rawData) as GeminiStreamChunk;
     } catch {
       return;
     }
 
-    const type = String(payload.type ?? eventName);
-
-    if (type === "response.reasoning_summary_text.delta") {
-      const delta = typeof payload.delta === "string" ? payload.delta : "";
-      if (delta) {
-        emit({ type: "delta", text: delta });
-      }
-      return;
+    if (chunk.error?.message) {
+      throw new Error(`Gemini streaming error: ${chunk.error.message}`);
     }
 
-    if (type === "response.output_text.delta") {
-      if (!announcedSynthesis) {
-        announcedSynthesis = true;
-        emit({
-          type: "stage",
-          stage: "synthesize",
-          message: `Synthesizing ${options.framework} implementation cells and realistic synthetic data pipeline...`,
-          elapsedMs: elapsed(),
-        });
-      }
-      const delta = typeof payload.delta === "string" ? payload.delta : "";
-      accumulatedOutput += delta;
-      return;
-    }
+    const parts = chunk.candidates?.[0]?.content?.parts ?? [];
+    for (const part of parts) {
+      if (typeof part.text !== "string" || !part.text) continue;
 
-    if (type === "response.output_text.done" && typeof payload.text === "string") {
-      completedOutputText = payload.text;
-      return;
-    }
-
-    if (type === "response.completed") {
-      const resp = payload.response as
-        | { output_text?: string; output?: Array<{ content?: Array<{ text?: string }> }> }
-        | undefined;
-      if (resp?.output_text) {
-        completedOutputText = resp.output_text;
-      } else if (Array.isArray(resp?.output)) {
-        const joined = resp.output
-          .flatMap((item) => item.content ?? [])
-          .map((c) => c.text ?? "")
-          .join("");
-        if (joined) {
-          completedOutputText = joined;
+      if (part.thought) {
+        emit({ type: "delta", text: part.text });
+      } else {
+        if (!announcedSynthesis) {
+          announcedSynthesis = true;
+          emit({
+            type: "stage",
+            stage: "synthesize",
+            message: `Synthesizing ${options.framework} implementation cells and realistic synthetic data pipeline...`,
+            elapsedMs: elapsed(),
+          });
         }
+        accumulatedOutput += part.text;
       }
-      return;
-    }
-
-    if (type === "response.failed" || type === "error") {
-      const errObj = payload.error as { message?: string } | undefined;
-      throw new Error(errObj?.message || "OpenAI streaming generation failed.");
     }
   };
 
@@ -249,12 +235,12 @@ export async function streamPaperToColab({
   emit({
     type: "stage",
     stage: "assemble",
-    message: "Validating notebook structure and assembling nbformat v4.5 Colab file...",
+    message:
+      "Validating notebook structure and assembling nbformat v4.5 Colab file...",
     elapsedMs: elapsed(),
   });
 
-  const finalJson = completedOutputText || accumulatedOutput;
-  const spec = parseNotebookSpec(finalJson);
+  const spec = parseNotebookSpec(accumulatedOutput);
   const notebook = buildColabNotebook(spec);
   const outFilename = `${slugifyPaperFilename(filename)}.ipynb`;
 

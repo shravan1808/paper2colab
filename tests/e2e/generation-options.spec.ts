@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
-test.describe("Task 9: Researcher Generation Controls", () => {
-  test("selects reasoning effort, framework, and focus notes and sends them to /api/generate", async ({
+test.describe("Task 9: Researcher Generation Controls (Gemini)", () => {
+  test("selects Gemini model, thinking level, framework, and focus notes and sends them to /api/generate", async ({
     page,
   }) => {
     let capturedBody = "";
@@ -14,11 +14,17 @@ test.describe("Task 9: Researcher Generation Controls", () => {
         spec: {
           title: "Neural ODEs — JAX Replication",
           paperTitle: "Neural Ordinary Differential Equations",
-          summary: "Adjoint sensitivity method in JAX on realistic synthetic dynamical systems.",
+          summary:
+            "Adjoint sensitivity method in JAX on realistic synthetic dynamical systems.",
           sections: [
             {
               title: "1. Adjoint Solver",
-              cells: [{ cellType: "code", source: "import jax\nprint(jax.__version__)" }],
+              cells: [
+                {
+                  cellType: "code",
+                  source: "import jax\nprint(jax.__version__)",
+                },
+              ],
             },
           ],
         },
@@ -47,6 +53,7 @@ test.describe("Task 9: Researcher Generation Controls", () => {
     const optionsPanel = page.getByTestId("generation-options");
     await expect(optionsPanel).toBeVisible();
 
+    await page.getByTestId("model-gemini-3.8-flash").click();
     await page.getByTestId("effort-medium").click();
     await page.getByTestId("framework-JAX").click();
     await page
@@ -59,8 +66,8 @@ test.describe("Task 9: Researcher Generation Controls", () => {
     });
 
     await page
-      .getByTestId("openai-key-input")
-      .fill("sk-proj-test1234567890abcdef");
+      .getByTestId("gemini-key-input")
+      .fill("AIzaSyTestKey1234567890abcdef");
     await page.getByTestId("pdf-file-input").setInputFiles({
       name: "neural-odes.pdf",
       mimeType: "application/pdf",
@@ -70,6 +77,7 @@ test.describe("Task 9: Researcher Generation Controls", () => {
     await page.getByTestId("generate-button").click();
     await expect(page.getByTestId("notebook-previewer")).toBeVisible();
 
+    expect(capturedBody).toContain("gemini-3.8-flash");
     expect(capturedBody).toContain("medium");
     expect(capturedBody).toContain("JAX");
     expect(capturedBody).toContain("adjoint state backpropagation");
