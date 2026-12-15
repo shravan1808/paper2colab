@@ -1,0 +1,44 @@
+# Sprint v1 — Tasks
+
+## Status: In Progress
+
+- [x] Task 1: Initialize Next.js 14 (App Router, TypeScript) project with Tailwind CSS and ARC Prize design tokens (P0)
+  - Acceptance: `npm run dev` starts without errors; Tailwind renders `#0E0C0C` dark background, `#E3E1DF` text, `#FFD84D` primary accent, `#E53AA3` secondary accent, and sans/mono font variables
+  - Files: package.json, tsconfig.json, tailwind.config.ts, src/app/layout.tsx, src/app/globals.css
+  - Completed: 2026-12-15 — Initialized Next.js App Router + TypeScript + Tailwind CSS with ARC Prize theme tokens (`#0E0C0C`, `#E3E1DF`, `#FFD84D`, `#E53AA3`, sans/mono CSS vars), verified via `npm run build` and Playwright E2E (`1 passed`), and upgraded Next.js/Vitest via `npm audit fix --force` for 0 npm vulnerabilities.
+
+- [ ] Task 2: Create main researcher workbench layout and OpenAI API key input bar (P0)
+  - Acceptance: User can enter, mask/unmask, clear, and optionally remember (in `sessionStorage`) their OpenAI API key with clear `sk-...` format validation feedback
+  - Files: src/app/page.tsx, src/components/HeaderBar.tsx, src/components/ApiKeyInput.tsx
+
+- [ ] Task 3: Build PDF upload dropzone with validation and paper metadata preview (P0)
+  - Acceptance: Drag-and-drop or file picker accepts `.pdf` files (rejects non-PDF or oversized files with helpful error), displays file name/size, and allows replacing or clearing the PDF
+  - Files: src/components/PdfDropzone.tsx, src/lib/pdf-validation.ts
+
+- [ ] Task 4: Implement nbformat v4.5 notebook builder and schema types (P0)
+  - Acceptance: Given structured markdown and code cell definitions, builder outputs valid Jupyter/Colab `.ipynb` JSON (`nbformat: 4`, `nbformat_minor: 5`, Colab GPU metadata, normalized line arrays)
+  - Files: src/types/notebook.ts, src/lib/notebook-builder.ts
+
+- [ ] Task 5: Implement `POST /api/generate` SSE streaming endpoint using OpenAI `gpt-5.4` Responses API (P0)
+  - Acceptance: Endpoint reads uploaded PDF + user OpenAI key, calls `gpt-5.4` with streaming and structured researcher tutorial prompt (implementing algorithms + realistic synthetic data), streams live stage/text SSE events, and returns assembled `.ipynb` JSON in final event
+  - Files: src/app/api/generate/route.ts, src/lib/prompts/paper-to-colab.ts, src/lib/openai-stream.ts
+
+- [ ] Task 6: Build live generation progress feed UI for engaging wait experience (P0)
+  - Acceptance: During generation, UI streams live stage indicators, rotating/streamed synthesis commentary, elapsed time, and graceful error/cancel handling
+  - Files: src/components/LiveProgressFeed.tsx, src/hooks/useNotebookGenerator.ts
+
+- [ ] Task 7: Build interactive Jupyter notebook cell previewer (P0)
+  - Acceptance: After generation, UI displays notebook title, section summary, and ordered Markdown and Code cells with clean formatting, cell index badges, and per-cell copy buttons
+  - Files: src/components/NotebookPreviewer.tsx, src/components/NotebookCell.tsx
+
+- [ ] Task 8: Implement `.ipynb` download and "Open in Colab" integration (P1)
+  - Acceptance: Clicking "Download .ipynb" downloads `[paper-slug].ipynb`; clicking "Open in Colab" either publishes via `POST /api/colab-gist` (when optional GitHub PAT is provided) to open `https://colab.research.google.com/gist/...` directly or downloads `.ipynb` and opens Google Colab upload flow with clear instructions
+  - Files: src/app/api/colab-gist/route.ts, src/components/ExportActions.tsx
+
+- [ ] Task 9: Add researcher generation controls (reasoning effort, framework, synthetic data rigor) (P1)
+  - Acceptance: User can select `gpt-5.4` reasoning effort (`medium`/`high`), target framework (`PyTorch`, `JAX`, `NumPy/SciPy`), and focus notes before generating, and these options are passed into `/api/generate`
+  - Files: src/components/GenerationOptions.tsx, src/app/page.tsx, src/app/api/generate/route.ts
+
+- [ ] Task 10: Polish ARC Prize research UI, empty/error states, and cell outline navigation (P2)
+  - Acceptance: Responsive layout on desktop/mobile, sticky section outline jump links in the notebook previewer, and crisp loading/empty/error states with ARC Prize grid styling
+  - Files: src/components/SectionOutline.tsx, src/components/NotebookPreviewer.tsx, src/app/globals.css
