@@ -7,9 +7,10 @@
   - Files: package.json, tsconfig.json, tailwind.config.ts, src/app/layout.tsx, src/app/globals.css
   - Completed: 2026-12-15 — Initialized Next.js App Router + TypeScript + Tailwind CSS with ARC Prize theme tokens (`#0E0C0C`, `#E3E1DF`, `#FFD84D`, `#E53AA3`, sans/mono CSS vars), verified via `npm run build` and Playwright E2E (`1 passed`), and upgraded Next.js/Vitest via `npm audit fix --force` for 0 npm vulnerabilities.
 
-- [ ] Task 2: Create main researcher workbench layout and OpenAI API key input bar (P0)
+- [x] Task 2: Create main researcher workbench layout and OpenAI API key input bar (P0)
   - Acceptance: User can enter, mask/unmask, clear, and optionally remember (in `sessionStorage`) their OpenAI API key with clear `sk-...` format validation feedback
   - Files: src/app/page.tsx, src/components/HeaderBar.tsx, src/components/ApiKeyInput.tsx
+  - Completed: 2026-12-15 — Built HeaderBar, ApiKeyInput (mask/unmask, clear, sessionStorage persistence, sk- validation), and workbench grid in page.tsx; verified via Playwright E2E (2 passed) and npm audit (0 vulnerabilities).
 
 - [ ] Task 3: Build PDF upload dropzone with validation and paper metadata preview (P0)
   - Acceptance: Drag-and-drop or file picker accepts `.pdf` files (rejects non-PDF or oversized files with helpful error), displays file name/size, and allows replacing or clearing the PDF

@@ -1,44 +1,56 @@
+"use client";
+
+import { useState } from "react";
+import { HeaderBar } from "@/components/HeaderBar";
+import { ApiKeyInput } from "@/components/ApiKeyInput";
+
 export default function HomePage() {
+  const [apiKey, setApiKey] = useState("");
+
   return (
-    <main
+    <div
       data-testid="app-shell"
-      className="min-h-screen arc-grid-bg flex flex-col items-center justify-center px-6 py-16"
+      className="min-h-screen arc-grid-bg flex flex-col"
     >
-      <div className="w-full max-w-4xl border border-arc-border bg-arc-surface/95 p-8 md:p-12">
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <span
-            data-testid="accent-primary-badge"
-            className="inline-flex items-center border border-arc-yellow/40 bg-arc-yellow/10 px-3 py-1 text-xs font-mono uppercase tracking-widest text-arc-yellow"
-          >
-            ARC-INSPIRED RESEARCH WORKBENCH
-          </span>
-          <span
-            data-testid="accent-secondary-badge"
-            className="inline-flex items-center border border-arc-magenta/40 bg-arc-magenta/10 px-3 py-1 text-xs font-mono uppercase tracking-widest text-arc-magenta"
-          >
-            GPT-5.4 ENGINE
-          </span>
+      <HeaderBar />
+
+      <main className="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 gap-6 px-6 py-8 lg:grid-cols-12">
+        <div className="flex flex-col gap-5 lg:col-span-5">
+          <ApiKeyInput value={apiKey} onChange={setApiKey} />
+
+          <section className="border border-arc-border bg-arc-surface/70 p-5">
+            <p className="text-xs font-mono uppercase tracking-wider text-arc-muted">
+              02 / Research Paper PDF
+            </p>
+            <p className="mt-2 text-sm text-arc-muted">
+              PDF ingestion dropzone and researcher synthesis controls will
+              attach here.
+            </p>
+          </section>
         </div>
 
-        <h1
-          data-testid="hero-title"
-          className="text-3xl md:text-5xl font-semibold tracking-tight text-arc-text mb-4"
-        >
-          Paper2Colab
-        </h1>
+        <div className="flex flex-col gap-5 lg:col-span-7">
+          <section className="flex min-h-[420px] flex-col justify-between border border-arc-border bg-arc-surface/80 p-6">
+            <div>
+              <span className="inline-block border border-arc-border bg-arc-bg px-2.5 py-1 font-mono text-[11px] uppercase tracking-widest text-arc-yellow">
+                Replication Output Canvas
+              </span>
+              <h2 className="mt-4 text-xl font-semibold text-arc-text">
+                Notebook Preview &amp; Synthesis Stream
+              </h2>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-arc-muted">
+                Enter your OpenAI API key and upload a paper PDF to synthesize a
+                structured, Colab-ready replication tutorial with realistic
+                synthetic data pipelines.
+              </p>
+            </div>
 
-        <p className="text-base md:text-lg text-arc-muted max-w-2xl leading-relaxed mb-8">
-          Transform research paper PDFs into deeply structured, runnable Google
-          Colab replication notebooks with realistic synthetic data pipelines.
-        </p>
-
-        <div
-          data-testid="mono-sample"
-          className="border border-arc-border bg-arc-bg px-4 py-3 font-mono text-sm text-arc-text"
-        >
-          $ paper2colab --model gpt-5.4 --output tutorial.ipynb
+            <div className="border-t border-arc-border pt-4 font-mono text-xs text-arc-muted">
+              Status: Ready for API key and PDF input
+            </div>
+          </section>
         </div>
-      </div>
-    </main>
+      </main>
+    </div>
   );
 }
