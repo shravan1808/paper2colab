@@ -22,9 +22,10 @@
   - Files: src/types/notebook.ts, src/lib/notebook-builder.ts
   - Completed: 2026-12-15 — Created notebook TypeScript schemas and deterministic nbformat v4.5 Colab builder; verified with 8 passing unit tests and clean npm audit.
 
-- [ ] Task 5: Implement `POST /api/generate` SSE streaming endpoint using OpenAI `gpt-5.4` Responses API (P0)
+- [x] Task 5: Implement `POST /api/generate` SSE streaming endpoint using OpenAI `gpt-5.4` Responses API (P0)
   - Acceptance: Endpoint reads uploaded PDF + user OpenAI key, calls `gpt-5.4` with streaming and structured researcher tutorial prompt (implementing algorithms + realistic synthetic data), streams live stage/text SSE events, and returns assembled `.ipynb` JSON in final event
   - Files: src/app/api/generate/route.ts, src/lib/prompts/paper-to-colab.ts, src/lib/openai-stream.ts
+  - Completed: 2026-12-15 — Implemented researcher prompt & JSON schema, gpt-5.4 Responses API SSE stream parser, and POST /api/generate route; verified with 3 integration tests (11 total Vitest tests) and clean npm audit.
 
 - [ ] Task 6: Build live generation progress feed UI for engaging wait experience (P0)
   - Acceptance: During generation, UI streams live stage indicators, rotating/streamed synthesis commentary, elapsed time, and graceful error/cancel handling
