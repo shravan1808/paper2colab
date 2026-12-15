@@ -27,9 +27,10 @@
   - Files: src/app/api/generate/route.ts, src/lib/prompts/paper-to-colab.ts, src/lib/openai-stream.ts
   - Completed: 2026-12-15 — Implemented researcher prompt & JSON schema, gpt-5.4 Responses API SSE stream parser, and POST /api/generate route; verified with 3 integration tests (11 total Vitest tests) and clean npm audit.
 
-- [ ] Task 6: Build live generation progress feed UI for engaging wait experience (P0)
+- [x] Task 6: Build live generation progress feed UI for engaging wait experience (P0)
   - Acceptance: During generation, UI streams live stage indicators, rotating/streamed synthesis commentary, elapsed time, and graceful error/cancel handling
   - Files: src/components/LiveProgressFeed.tsx, src/hooks/useNotebookGenerator.ts
+  - Completed: 2026-12-15 — Implemented useNotebookGenerator SSE hook with AbortController cancel and LiveProgressFeed UI; verified via 2 new Playwright E2E tests (5 total E2E, 11 Vitest) and tsc.
 
 - [ ] Task 7: Build interactive Jupyter notebook cell previewer (P0)
   - Acceptance: After generation, UI displays notebook title, section summary, and ordered Markdown and Code cells with clean formatting, cell index badges, and per-cell copy buttons
