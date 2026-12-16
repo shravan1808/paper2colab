@@ -22,9 +22,10 @@
   - Files: src/lib/rate-limit.ts, src/lib/gemini-stream.ts, src/app/api/generate/route.ts, src/app/api/colab-gist/route.ts
   - Completed: 2026-12-16 — Implemented SlidingWindowRateLimiter, getClientIp, enforceRateLimit (429 + Retry-After), and combineAbortSignals in rate-limit.ts; wired 120s Gemini and 15s GitHub timeouts; verified via 36 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 5: Harden `paper-to-colab.ts` prompts against indirect PDF and focusNotes prompt injection (P0)
+- [x] Task 5: Harden `paper-to-colab.ts` prompts against indirect PDF and focusNotes prompt injection (P0)
   - Acceptance: `filename` and `focusNotes` are wrapped in explicit data delimiters, and system instructions explicitly instruct Gemini to ignore embedded PDF directives and never emit shell downloads, credential access, or exfiltration code
   - Files: src/lib/prompts/paper-to-colab.ts
+  - Completed: 2026-12-16 — Added sanitizePromptData (strips control chars and escapes XML angle brackets), wrapped filename/focusNotes in <pdf_filename>/<user_focus_notes> delimiters, and added mandatory prompt-injection & shell/exfiltration guardrails; verified via 38 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 6: Implement static Python cell safety scanner (`code-safety.ts`) and surface warnings in previewer (P0)
   - Acceptance: Generated code cells are scanned for risky patterns (`!`, `%%bash`, `subprocess`, `os.system`, `curl`, `wget`, `eval`, `exec`); `GenerationResult.safetyFindings` is returned in `complete` SSE event and displayed as a warning banner + per-cell badges in `NotebookPreviewer` and `NotebookCell`
