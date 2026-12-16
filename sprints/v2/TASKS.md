@@ -12,9 +12,10 @@
   - Files: src/lib/pdf-validation.ts, src/components/PdfDropzone.tsx, src/app/api/generate/route.ts
   - Completed: 2026-12-16 — Added hasPdfMagicBytes and validatePdfMagicBytes in pdf-validation.ts and enforced %PDF- header checks in PdfDropzone and POST /api/generate; verified via 22 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 3: Enforce strict Zod schemas, payload caps, and sanitized upstream errors on API routes (P0)
+- [x] Task 3: Enforce strict Zod schemas, payload caps, and sanitized upstream errors on API routes (P0)
   - Acceptance: Invalid `model`/`reasoningEffort`/`framework` enum values return `400` in `/api/generate` (no silent fallback); `/api/colab-gist` enforces a payload size limit and strict `JupyterNotebook` Zod validation; upstream API errors are mapped cleanly without leaking raw internal payloads
   - Files: src/lib/validation/api-schemas.ts, src/lib/gemini-stream.ts, src/app/api/generate/route.ts, src/app/api/colab-gist/route.ts
+  - Completed: 2026-12-16 — Added GenerateOptionsFormSchema, ColabGistRequestSchema (10 MB cap + strict nbformat cell validation), SafeOperationalError, and sanitizeUpstreamError in api-schemas.ts; wired into /api/generate, /api/colab-gist, and gemini-stream.ts; verified via 30 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 4: Add per-IP sliding-window rate limiting and upstream `AbortSignal.timeout` (P0)
   - Acceptance: Exceeding the per-IP request threshold on `/api/generate` or `/api/colab-gist` returns `429` with `Retry-After` header; outbound Gemini and GitHub `fetch` calls enforce server-side timeouts combined with `request.signal`

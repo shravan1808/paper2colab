@@ -12,6 +12,7 @@ function parseSseEvents(rawText: string): GenerationStreamEvent[] {
 
 describe("POST /api/generate (Gemini API integration)", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
 
@@ -76,6 +77,69 @@ describe("POST /api/generate (Gemini API integration)", () => {
     expect(res.status).toBe(400);
     const body = await res.json();
     expect(body.error).toContain("%PDF-");
+  });
+
+  it("returns 400 when invalid model, reasoningEffort, or framework enum is provided", async () => {
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append("model", "invalid-model-xyz");
+    form.append("reasoningEffort", "ultra");
+    form.append("framework", "Mojo");
+    form.append(
+      "file",
+      new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toBeTruthy();
+  });
+
+  it("sanitizes upstream Gemini 401 error messages so raw backend details are not leaked", async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(
+        JSON.stringify({
+          error: {
+            message:
+              "Internal GCP project 123456789012 billing disabled debug trace",
+          },
+        }),
+        { status: 401, headers: { "Content-Type": "application/json" } }
+      );
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append(
+      "file",
+      new File([Buffer.from("%PDF-1.4\n%%EOF")], "paper.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    const events = parseSseEvents(await res.text());
+    const err = events.find((e) => e.type === "error");
+    expect(err).toBeDefined();
+    if (err?.type === "error") {
+      expect(err.message).toContain("Gemini API key");
+      expect(err.message).not.toContain("123456789012");
+    }
   });
 
   it("accepts modern AQ. Gemini API keys as well as AIza keys", async () => {

@@ -5,6 +5,10 @@ import {
   buildPaperToColabUserPrompt,
   GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
 } from "@/lib/prompts/paper-to-colab";
+import {
+  SafeOperationalError,
+  sanitizeUpstreamError,
+} from "@/lib/validation/api-schemas";
 import type {
   GeneratedNotebookSpec,
   GenerationOptions,
@@ -33,36 +37,30 @@ export function parseNotebookSpec(rawText: string): GeneratedNotebookSpec {
     !Array.isArray(parsed.sections) ||
     parsed.sections.length === 0
   ) {
-    throw new Error("Model returned an incomplete notebook specification.");
+    throw new SafeOperationalError(
+      "Model returned an incomplete notebook specification."
+    );
   }
 
   for (const section of parsed.sections) {
     if (!section.title || !Array.isArray(section.cells)) {
-      throw new Error("Notebook section is missing title or cells.");
+      throw new SafeOperationalError(
+        "Notebook section is missing title or cells."
+      );
     }
     for (const cell of section.cells) {
       if (
         (cell.cellType !== "markdown" && cell.cellType !== "code") ||
         typeof cell.source !== "string"
       ) {
-        throw new Error("Notebook cell has invalid cellType or source.");
+        throw new SafeOperationalError(
+          "Notebook cell has invalid cellType or source."
+        );
       }
     }
   }
 
   return parsed as GeneratedNotebookSpec;
-}
-
-function extractGeminiErrorMessage(bodyText: string, status: number): string {
-  try {
-    const parsed = JSON.parse(bodyText) as { error?: { message?: string } };
-    if (parsed?.error?.message) {
-      return `Gemini API error (${status}): ${parsed.error.message}`;
-    }
-  } catch {
-    // Non-JSON error body
-  }
-  return `Gemini API request failed with status ${status}.`;
 }
 
 function buildGeminiRequestBody(
@@ -202,7 +200,9 @@ export async function streamPaperToColab({
           signal,
         });
       } else {
-        throw new Error(extractGeminiErrorMessage(checkText, res.status));
+        throw new SafeOperationalError(
+          sanitizeUpstreamError("gemini", res.status)
+        );
       }
     }
 
@@ -212,12 +212,12 @@ export async function streamPaperToColab({
       break;
     }
 
-    const errorText = await res.text().catch(() => "");
-    lastErrorMessage = extractGeminiErrorMessage(errorText, res.status);
+    await res.text().catch(() => "");
+    lastErrorMessage = sanitizeUpstreamError("gemini", res.status);
 
     const isQuotaOrMissingModel = res.status === 429 || res.status === 404;
     if (!isQuotaOrMissingModel) {
-      throw new Error(lastErrorMessage);
+      throw new SafeOperationalError(lastErrorMessage);
     }
 
     const nextModel = candidateModels[i + 1];
@@ -232,7 +232,7 @@ export async function streamPaperToColab({
   }
 
   if (!response || !response.body) {
-    throw new Error(
+    throw new SafeOperationalError(
       `${lastErrorMessage} All free-tier Gemini Flash/Flash-Lite fallback models exhausted quota. Check your project limits at https://aistudio.google.com/rate-limit or wait for quota reset.`
     );
   }
@@ -269,7 +269,9 @@ export async function streamPaperToColab({
     }
 
     if (chunk.error?.message) {
-      throw new Error(`Gemini streaming error: ${chunk.error.message}`);
+      throw new SafeOperationalError(
+        "Gemini stream interrupted by an upstream error."
+      );
     }
 
     const candidate = chunk.candidates?.[0];
@@ -340,7 +342,7 @@ export async function streamPaperToColab({
     .replace(/\s*```$/, "");
 
   if (!trimmedOutput) {
-    throw new Error(
+    throw new SafeOperationalError(
       `Gemini returned an empty notebook response (finishReason: ${
         lastFinishReason || "unknown"
       }). Please retry or switch to Medium thinking level.`
@@ -352,7 +354,7 @@ export async function streamPaperToColab({
     spec = parseNotebookSpec(trimmedOutput);
   } catch (err) {
     if (lastFinishReason === "MAX_TOKENS") {
-      throw new Error(
+      throw new SafeOperationalError(
         `Gemini hit the output token limit (${activeModel}) before finishing the notebook JSON. Try switching Gemini Thinking Level to Medium or narrowing Researcher Focus Notes.`
       );
     }

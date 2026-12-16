@@ -5,32 +5,18 @@ import {
   validatePdfFile,
   validatePdfMagicBytes,
 } from "@/lib/pdf-validation";
-import type {
-  GeminiModelId,
-  GenerationOptions,
-  GenerationStreamEvent,
-  ReasoningEffort,
-  TargetFramework,
-} from "@/types/notebook";
+import {
+  GenerateOptionsFormSchema,
+  toSafeStreamErrorMessage,
+} from "@/lib/validation/api-schemas";
+import type { GenerationStreamEvent } from "@/types/notebook";
 
 export const runtime = "nodejs";
 
-function parseGeminiModel(raw: FormDataEntryValue | null): GeminiModelId {
-  if (raw === "gemini-3.6-flash" || raw === "gemini-3.5-flash-lite") {
-    return raw;
-  }
-  return "gemini-3.8-flash";
-}
-
-function parseReasoningEffort(raw: FormDataEntryValue | null): ReasoningEffort {
-  return raw === "medium" ? "medium" : "high";
-}
-
-function parseFramework(raw: FormDataEntryValue | null): TargetFramework {
-  if (raw === "JAX" || raw === "NumPy/SciPy") {
-    return raw;
-  }
-  return "PyTorch";
+function optionalStringField(entry: FormDataEntryValue | null): string | undefined {
+  if (typeof entry !== "string") return undefined;
+  const trimmed = entry.trim();
+  return trimmed === "" ? undefined : trimmed;
 }
 
 export async function POST(request: Request) {
@@ -74,13 +60,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const rawNotes = formData.get("focusNotes");
-  const options: GenerationOptions = {
-    model: parseGeminiModel(formData.get("model")),
-    reasoningEffort: parseReasoningEffort(formData.get("reasoningEffort")),
-    framework: parseFramework(formData.get("framework")),
-    focusNotes: typeof rawNotes === "string" ? rawNotes.slice(0, 1000) : "",
-  };
+  const rawFocusNotes = formData.get("focusNotes");
+  if (rawFocusNotes !== null && typeof rawFocusNotes !== "string") {
+    return NextResponse.json(
+      { error: "Invalid focusNotes field." },
+      { status: 400 }
+    );
+  }
+
+  const parsedOptions = GenerateOptionsFormSchema.safeParse({
+    model: optionalStringField(formData.get("model")),
+    reasoningEffort: optionalStringField(formData.get("reasoningEffort")),
+    framework: optionalStringField(formData.get("framework")),
+    focusNotes: typeof rawFocusNotes === "string" ? rawFocusNotes : undefined,
+  });
+
+  if (!parsedOptions.success) {
+    const firstIssue = parsedOptions.error.issues[0];
+    return NextResponse.json(
+      {
+        error: `Invalid generation options (${firstIssue?.path.join(".") || "input"}): ${firstIssue?.message ?? "validation failed"}`,
+      },
+      { status: 400 }
+    );
+  }
 
   const pdfBuffer = await fileEntry.arrayBuffer();
   const magicValidation = await validatePdfMagicBytes(pdfBuffer);
@@ -106,16 +109,12 @@ export async function POST(request: Request) {
           apiKey,
           pdfBuffer,
           filename: fileEntry.name,
-          options,
+          options: parsedOptions.data,
           signal: request.signal,
           emit,
         });
       } catch (err) {
-        const message =
-          err instanceof Error
-            ? err.message
-            : "Unexpected error during notebook generation.";
-        emit({ type: "error", message });
+        emit({ type: "error", message: toSafeStreamErrorMessage(err) });
       } finally {
         controller.close();
       }
