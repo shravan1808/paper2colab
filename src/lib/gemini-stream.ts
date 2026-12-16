@@ -5,6 +5,7 @@ import {
   buildPaperToColabUserPrompt,
   GEMINI_NOTEBOOK_RESPONSE_SCHEMA,
 } from "@/lib/prompts/paper-to-colab";
+import { combineAbortSignals } from "@/lib/rate-limit";
 import {
   SafeOperationalError,
   sanitizeUpstreamError,
@@ -16,6 +17,7 @@ import type {
 } from "@/types/notebook";
 
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+const GEMINI_FETCH_TIMEOUT_MS = 120_000;
 
 const FREE_TIER_FALLBACK_CHAIN = [
   "gemini-3.8-flash",
@@ -173,6 +175,8 @@ export async function streamPaperToColab({
       model
     )}:streamGenerateContent?alt=sse`;
 
+    const upstreamSignal = combineAbortSignals(signal, GEMINI_FETCH_TIMEOUT_MS);
+
     let res = await fetch(endpoint, {
       method: "POST",
       headers: {
@@ -182,7 +186,7 @@ export async function streamPaperToColab({
       body: JSON.stringify(
         buildGeminiRequestBody(filename, base64Pdf, options, supportsThinking)
       ),
-      signal,
+      signal: upstreamSignal,
     });
 
     if (res.status === 400 && supportsThinking) {
@@ -197,7 +201,7 @@ export async function streamPaperToColab({
           body: JSON.stringify(
             buildGeminiRequestBody(filename, base64Pdf, options, false)
           ),
-          signal,
+          signal: combineAbortSignals(signal, GEMINI_FETCH_TIMEOUT_MS),
         });
       } else {
         throw new SafeOperationalError(

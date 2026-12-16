@@ -17,9 +17,10 @@
   - Files: src/lib/validation/api-schemas.ts, src/lib/gemini-stream.ts, src/app/api/generate/route.ts, src/app/api/colab-gist/route.ts
   - Completed: 2026-12-16 — Added GenerateOptionsFormSchema, ColabGistRequestSchema (10 MB cap + strict nbformat cell validation), SafeOperationalError, and sanitizeUpstreamError in api-schemas.ts; wired into /api/generate, /api/colab-gist, and gemini-stream.ts; verified via 30 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 4: Add per-IP sliding-window rate limiting and upstream `AbortSignal.timeout` (P0)
+- [x] Task 4: Add per-IP sliding-window rate limiting and upstream `AbortSignal.timeout` (P0)
   - Acceptance: Exceeding the per-IP request threshold on `/api/generate` or `/api/colab-gist` returns `429` with `Retry-After` header; outbound Gemini and GitHub `fetch` calls enforce server-side timeouts combined with `request.signal`
   - Files: src/lib/rate-limit.ts, src/lib/gemini-stream.ts, src/app/api/generate/route.ts, src/app/api/colab-gist/route.ts
+  - Completed: 2026-12-16 — Implemented SlidingWindowRateLimiter, getClientIp, enforceRateLimit (429 + Retry-After), and combineAbortSignals in rate-limit.ts; wired 120s Gemini and 15s GitHub timeouts; verified via 36 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 5: Harden `paper-to-colab.ts` prompts against indirect PDF and focusNotes prompt injection (P0)
   - Acceptance: `filename` and `focusNotes` are wrapped in explicit data delimiters, and system instructions explicitly instruct Gemini to ignore embedded PDF directives and never emit shell downloads, credential access, or exfiltration code

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { POST } from "@/app/api/generate/route";
+import { resetAllRateLimiters } from "@/lib/rate-limit";
 import type { GenerationStreamEvent } from "@/types/notebook";
 
 function parseSseEvents(rawText: string): GenerationStreamEvent[] {
@@ -12,6 +13,7 @@ function parseSseEvents(rawText: string): GenerationStreamEvent[] {
 
 describe("POST /api/generate (Gemini API integration)", () => {
   afterEach(() => {
+    resetAllRateLimiters();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

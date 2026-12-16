@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { POST } from "@/app/api/colab-gist/route";
+import { resetAllRateLimiters } from "@/lib/rate-limit";
 
 describe("POST /api/colab-gist integration", () => {
   afterEach(() => {
+    resetAllRateLimiters();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });

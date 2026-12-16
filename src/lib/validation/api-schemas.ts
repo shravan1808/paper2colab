@@ -122,6 +122,9 @@ export function toSafeStreamErrorMessage(err: unknown): string {
   if (err instanceof SafeOperationalError) {
     return err.message;
   }
+  if (err instanceof Error && err.name === "TimeoutError") {
+    return "Gemini request timed out. Try Medium thinking level or a smaller PDF.";
+  }
   if (err instanceof SyntaxError) {
     return "Model returned malformed JSON while synthesizing the notebook. Please retry.";
   }

@@ -5,6 +5,7 @@ import {
   validatePdfFile,
   validatePdfMagicBytes,
 } from "@/lib/pdf-validation";
+import { enforceRateLimit, generateRateLimiter } from "@/lib/rate-limit";
 import {
   GenerateOptionsFormSchema,
   toSafeStreamErrorMessage,
@@ -20,6 +21,11 @@ function optionalStringField(entry: FormDataEntryValue | null): string | undefin
 }
 
 export async function POST(request: Request) {
+  const rateLimited = enforceRateLimit(request, generateRateLimiter);
+  if (rateLimited) {
+    return rateLimited;
+  }
+
   let formData: FormData;
   try {
     formData = await request.formData();
