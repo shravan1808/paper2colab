@@ -57,6 +57,27 @@ describe("POST /api/generate (Gemini API integration)", () => {
     expect(body.error).toContain("PDF");
   });
 
+  it("returns 400 when a renamed .pdf file lacks %PDF- magic bytes", async () => {
+    const form = new FormData();
+    form.append("apiKey", "AQ.Ab8RN6TestKey1234567890abcdef");
+    form.append(
+      "file",
+      new File([Buffer.from("<html>malicious payload</html>")], "spoofed.pdf", {
+        type: "application/pdf",
+      })
+    );
+
+    const req = new Request("http://localhost:3000/api/generate", {
+      method: "POST",
+      body: form,
+    });
+
+    const res = await POST(req);
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toContain("%PDF-");
+  });
+
   it("accepts modern AQ. Gemini API keys as well as AIza keys", async () => {
     const fetchMock = vi.fn(async () => {
       const stream = new ReadableStream({

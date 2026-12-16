@@ -27,6 +27,22 @@ test.describe("Task 3: PDF Upload Dropzone", () => {
     await expect(errorBanner).toBeVisible();
     await expect(errorBanner).toContainText("PDF");
 
+    // Upload a spoofed .pdf without %PDF- magic bytes
+    await fileInput.setInputFiles({
+      name: "spoofed.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("MZ fake executable renamed to pdf"),
+    });
+
+    await expect(errorBanner).toBeVisible();
+    await expect(errorBanner).toContainText("%PDF-");
+    await expect(page.getByTestId("pdf-file-meta")).toHaveCount(0);
+
+    await page.screenshot({
+      path: "tests/screenshots/v2-task2-01-spoofed-pdf-rejected.png",
+      fullPage: true,
+    });
+
     // Upload a valid PDF file
     await fileInput.setInputFiles({
       name: "scaling-laws-paper.pdf",

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { validateGeminiKeyFormat } from "@/lib/gemini-key";
 import { streamPaperToColab } from "@/lib/gemini-stream";
-import { validatePdfFile } from "@/lib/pdf-validation";
+import {
+  validatePdfFile,
+  validatePdfMagicBytes,
+} from "@/lib/pdf-validation";
 import type {
   GeminiModelId,
   GenerationOptions,
@@ -80,6 +83,14 @@ export async function POST(request: Request) {
   };
 
   const pdfBuffer = await fileEntry.arrayBuffer();
+  const magicValidation = await validatePdfMagicBytes(pdfBuffer);
+  if (!magicValidation.valid) {
+    return NextResponse.json(
+      { error: magicValidation.error ?? "Invalid PDF file signature." },
+      { status: 400 }
+    );
+  }
+
   const encoder = new TextEncoder();
 
   const stream = new ReadableStream({

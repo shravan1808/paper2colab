@@ -7,9 +7,10 @@
   - Files: package.json, package-lock.json, next.config.mjs
   - Completed: 2026-12-16 — Installed zod, katex, @types/katex, and @types/node@^22.12.0; added CSP, X-Frame-Options, nosniff, Referrer-Policy, and Permissions-Policy headers in next.config.mjs; verified via 19 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 2: Add `%PDF-` magic-byte header validation on client and server PDF ingestion (P0)
+- [x] Task 2: Add `%PDF-` magic-byte header validation on client and server PDF ingestion (P0)
   - Acceptance: Files missing the `%PDF-` magic-byte signature (`0x25 0x50 0x44 0x46 0x2D`) are rejected with a clear error even when renamed to `.pdf` with `application/pdf` MIME type
   - Files: src/lib/pdf-validation.ts, src/components/PdfDropzone.tsx, src/app/api/generate/route.ts
+  - Completed: 2026-12-16 — Added hasPdfMagicBytes and validatePdfMagicBytes in pdf-validation.ts and enforced %PDF- header checks in PdfDropzone and POST /api/generate; verified via 22 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 3: Enforce strict Zod schemas, payload caps, and sanitized upstream errors on API routes (P0)
   - Acceptance: Invalid `model`/`reasoningEffort`/`framework` enum values return `400` in `/api/generate` (no silent fallback); `/api/colab-gist` enforces a payload size limit and strict `JupyterNotebook` Zod validation; upstream API errors are mapped cleanly without leaking raw internal payloads

@@ -1,5 +1,6 @@
 export const MAX_PDF_SIZE_MB = 32;
 export const MAX_PDF_SIZE_BYTES = MAX_PDF_SIZE_MB * 1024 * 1024;
+export const PDF_MAGIC_BYTES = [0x25, 0x50, 0x44, 0x46, 0x2d] as const; // %PDF-
 
 export interface PdfFileSummary {
   name: string;
@@ -39,6 +40,38 @@ export function validatePdfFile(file: PdfFileSummary): PdfValidationResult {
     return {
       valid: false,
       error: `PDF exceeds the ${MAX_PDF_SIZE_MB} MB limit (${formatFileSize(file.size)}).`,
+    };
+  }
+
+  return { valid: true, error: null };
+}
+
+/**
+ * Checks whether a byte buffer begins with the standard "%PDF-" magic header.
+ */
+export function hasPdfMagicBytes(bytes: Uint8Array): boolean {
+  if (bytes.byteLength < PDF_MAGIC_BYTES.length) {
+    return false;
+  }
+  return PDF_MAGIC_BYTES.every((expected, idx) => bytes[idx] === expected);
+}
+
+/**
+ * Validates the "%PDF-" magic-byte header of a File/Blob or ArrayBuffer without loading the full file.
+ */
+export async function validatePdfMagicBytes(
+  source: Blob | ArrayBuffer
+): Promise<PdfValidationResult> {
+  const headerBuffer =
+    source instanceof ArrayBuffer
+      ? source.slice(0, PDF_MAGIC_BYTES.length)
+      : await source.slice(0, PDF_MAGIC_BYTES.length).arrayBuffer();
+
+  if (!hasPdfMagicBytes(new Uint8Array(headerBuffer))) {
+    return {
+      valid: false,
+      error:
+        "Invalid PDF signature: file header does not start with %PDF- magic bytes.",
     };
   }
 

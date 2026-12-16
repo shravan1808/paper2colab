@@ -5,6 +5,7 @@ import {
   formatFileSize,
   MAX_PDF_SIZE_MB,
   validatePdfFile,
+  validatePdfMagicBytes,
 } from "@/lib/pdf-validation";
 
 interface PdfDropzoneProps {
@@ -19,11 +20,14 @@ export function PdfDropzone({
   disabled = false,
 }: PdfDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const selectionVersionRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleCandidateFile = (candidate: File | undefined) => {
+  const handleCandidateFile = async (candidate: File | undefined) => {
     if (!candidate) return;
+    const version = ++selectionVersionRef.current;
+
     const validation = validatePdfFile({
       name: candidate.name,
       type: candidate.type,
@@ -34,11 +38,23 @@ export function PdfDropzone({
       onFileSelect(null);
       return;
     }
+
+    const magicValidation = await validatePdfMagicBytes(candidate);
+    if (version !== selectionVersionRef.current) {
+      return;
+    }
+    if (!magicValidation.valid) {
+      setError(magicValidation.error);
+      onFileSelect(null);
+      return;
+    }
+
     setError(null);
     onFileSelect(candidate);
   };
 
   const handleClear = () => {
+    selectionVersionRef.current += 1;
     setError(null);
     onFileSelect(null);
     if (inputRef.current) {
@@ -77,7 +93,7 @@ export function PdfDropzone({
           e.preventDefault();
           setIsDragging(false);
           if (disabled) return;
-          handleCandidateFile(e.dataTransfer.files?.[0]);
+          void handleCandidateFile(e.dataTransfer.files?.[0]);
         }}
         className={`border border-dashed p-5 transition-colors ${
           isDragging
@@ -91,7 +107,7 @@ export function PdfDropzone({
           type="file"
           accept=".pdf,application/pdf"
           disabled={disabled}
-          onChange={(e) => handleCandidateFile(e.target.files?.[0])}
+          onChange={(e) => void handleCandidateFile(e.target.files?.[0])}
           className="sr-only"
         />
 
