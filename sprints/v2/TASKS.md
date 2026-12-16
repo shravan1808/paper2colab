@@ -27,9 +27,10 @@
   - Files: src/lib/prompts/paper-to-colab.ts
   - Completed: 2026-12-16 — Added sanitizePromptData (strips control chars and escapes XML angle brackets), wrapped filename/focusNotes in <pdf_filename>/<user_focus_notes> delimiters, and added mandatory prompt-injection & shell/exfiltration guardrails; verified via 38 Vitest tests, 11 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 6: Implement static Python cell safety scanner (`code-safety.ts`) and surface warnings in previewer (P0)
+- [x] Task 6: Implement static Python cell safety scanner (`code-safety.ts`) and surface warnings in previewer (P0)
   - Acceptance: Generated code cells are scanned for risky patterns (`!`, `%%bash`, `subprocess`, `os.system`, `curl`, `wget`, `eval`, `exec`); `GenerationResult.safetyFindings` is returned in `complete` SSE event and displayed as a warning banner + per-cell badges in `NotebookPreviewer` and `NotebookCell`
   - Files: src/lib/code-safety.ts, src/types/notebook.ts, src/lib/gemini-stream.ts, src/components/NotebookPreviewer.tsx, src/components/NotebookCell.tsx
+  - Completed: 2026-12-16 — Implemented scanGeneratedCodeCells in code-safety.ts (avoiding false positives on model.eval() and standard pip install), wired safetyFindings into gemini-stream.ts, and added safety-warning-banner + cell-safety-badge/details in NotebookPreviewer and NotebookCell; verified via 41 Vitest tests, 12 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 7: Render inline and display LaTeX math with KaTeX in `NotebookCell` previewer (P1)
   - Acceptance: Markdown cells render `$...$` inline and `$$...$$` display math cleanly using local `katex` (`trust: false`, `strict: false`) without external CDN scripts or XSS risk, styled cleanly for the `#0E0C0C` ARC Prize theme

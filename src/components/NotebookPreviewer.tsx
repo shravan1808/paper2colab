@@ -2,7 +2,8 @@
 
 import { NotebookCell } from "@/components/NotebookCell";
 import { SectionOutline } from "@/components/SectionOutline";
-import type { GenerationResult } from "@/types/notebook";
+import { scanGeneratedCodeCells } from "@/lib/code-safety";
+import type { CodeSafetyFinding, GenerationResult } from "@/types/notebook";
 
 interface NotebookPreviewerProps {
   result: GenerationResult;
@@ -18,6 +19,15 @@ export function NotebookPreviewer({
     (sum, section) => sum + section.cells.length,
     0
   );
+  const safetyFindings =
+    result.safetyFindings ?? scanGeneratedCodeCells(spec);
+  const findingsByCell = new Map<number, CodeSafetyFinding[]>();
+  for (const finding of safetyFindings) {
+    const existing = findingsByCell.get(finding.cellIndex) ?? [];
+    existing.push(finding);
+    findingsByCell.set(finding.cellIndex, existing);
+  }
+  const flaggedCells = Array.from(findingsByCell.keys()).sort((a, b) => a - b);
 
   let runningIndex = 0;
 
@@ -59,6 +69,19 @@ export function NotebookPreviewer({
 
       <SectionOutline sections={spec.sections} />
 
+      {safetyFindings.length > 0 && (
+        <div
+          data-testid="safety-warning-banner"
+          role="alert"
+          className="border-b border-arc-magenta/50 bg-arc-magenta/10 px-5 py-3 font-mono text-xs text-arc-pink"
+        >
+          Safety Check: Flagged {safetyFindings.length} potentially risky code{" "}
+          {safetyFindings.length === 1 ? "pattern" : "patterns"} in{" "}
+          {flaggedCells.map((idx) => `Code [${idx}]`).join(", ")}. Review
+          flagged cells carefully before running in Google Colab.
+        </div>
+      )}
+
       <div className="space-y-6 p-5">
         {spec.sections.map((section, sectionIdx) => {
           const sectionId = `nb-section-${sectionIdx}`;
@@ -87,6 +110,7 @@ export function NotebookPreviewer({
                       index={runningIndex}
                       cellType={cell.cellType}
                       source={cell.source}
+                      safetyFindings={findingsByCell.get(runningIndex)}
                     />
                   );
                 })}

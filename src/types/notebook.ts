@@ -71,10 +71,22 @@ export interface GenerationOptions {
   focusNotes: string;
 }
 
+export type SafetySeverity = "high" | "medium";
+
+export interface CodeSafetyFinding {
+  cellIndex: number;
+  sectionTitle: string;
+  ruleId: string;
+  severity: SafetySeverity;
+  message: string;
+  matchedText: string;
+}
+
 export interface GenerationResult {
   spec: GeneratedNotebookSpec;
   notebook: JupyterNotebook;
   filename: string;
+  safetyFindings?: CodeSafetyFinding[];
 }
 
 export type GenerationStreamEvent =

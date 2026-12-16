@@ -1,3 +1,4 @@
+import { scanGeneratedCodeCells } from "@/lib/code-safety";
 import { buildColabNotebook } from "@/lib/notebook-builder";
 import { slugifyPaperFilename } from "@/lib/pdf-validation";
 import {
@@ -366,6 +367,7 @@ export async function streamPaperToColab({
   }
 
   const notebook = buildColabNotebook(spec);
+  const safetyFindings = scanGeneratedCodeCells(spec);
   const outFilename = `${slugifyPaperFilename(filename)}.ipynb`;
 
   emit({
@@ -374,6 +376,7 @@ export async function streamPaperToColab({
       spec,
       notebook,
       filename: outFilename,
+      safetyFindings,
     },
   });
 }

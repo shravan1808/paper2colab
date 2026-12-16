@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import type { NotebookCellType } from "@/types/notebook";
+import type { CodeSafetyFinding, NotebookCellType } from "@/types/notebook";
 
 interface NotebookCellProps {
   index: number;
   cellType: NotebookCellType;
   source: string;
+  safetyFindings?: CodeSafetyFinding[];
 }
 
 function renderMarkdownBlocks(source: string) {
@@ -88,7 +89,12 @@ function renderMarkdownBlocks(source: string) {
   return blocks;
 }
 
-export function NotebookCell({ index, cellType, source }: NotebookCellProps) {
+export function NotebookCell({
+  index,
+  cellType,
+  source,
+  safetyFindings = [],
+}: NotebookCellProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -102,14 +108,17 @@ export function NotebookCell({ index, cellType, source }: NotebookCellProps) {
   };
 
   const isCode = cellType === "code";
+  const hasWarnings = safetyFindings.length > 0;
 
   return (
     <article
       data-testid="notebook-cell"
       className={`border ${
-        isCode
-          ? "border-arc-border bg-arc-bg"
-          : "border-arc-border/70 bg-arc-surfaceElevated/60"
+        hasWarnings
+          ? "border-arc-magenta/60 bg-arc-bg"
+          : isCode
+            ? "border-arc-border bg-arc-bg"
+            : "border-arc-border/70 bg-arc-surfaceElevated/60"
       }`}
     >
       <div className="flex items-center justify-between border-b border-arc-border/80 px-3.5 py-2">
@@ -123,6 +132,15 @@ export function NotebookCell({ index, cellType, source }: NotebookCellProps) {
           >
             {isCode ? `Code [${index}]` : `Markdown [${index}]`}
           </span>
+
+          {hasWarnings && (
+            <span
+              data-testid="cell-safety-badge"
+              className="border border-arc-magenta/60 bg-arc-magenta/15 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-arc-pink"
+            >
+              Review ({safetyFindings.length})
+            </span>
+          )}
         </div>
 
         <button
@@ -134,6 +152,21 @@ export function NotebookCell({ index, cellType, source }: NotebookCellProps) {
           {copied ? "Copied" : "Copy"}
         </button>
       </div>
+
+      {hasWarnings && (
+        <div
+          data-testid="cell-safety-details"
+          role="alert"
+          className="border-b border-arc-magenta/40 bg-arc-magenta/10 px-4 py-2.5 font-mono text-xs text-arc-pink"
+        >
+          {safetyFindings.map((finding, idx) => (
+            <p key={`${finding.ruleId}-${idx}`}>
+              [{finding.severity.toUpperCase()}] {finding.message} (
+              <code>{finding.matchedText}</code>)
+            </p>
+          ))}
+        </div>
+      )}
 
       {isCode ? (
         <pre className="overflow-x-auto p-4 font-mono text-xs leading-relaxed text-arc-text">
