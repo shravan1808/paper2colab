@@ -32,9 +32,10 @@
   - Files: src/lib/code-safety.ts, src/types/notebook.ts, src/lib/gemini-stream.ts, src/components/NotebookPreviewer.tsx, src/components/NotebookCell.tsx
   - Completed: 2026-12-16 — Implemented scanGeneratedCodeCells in code-safety.ts (avoiding false positives on model.eval() and standard pip install), wired safetyFindings into gemini-stream.ts, and added safety-warning-banner + cell-safety-badge/details in NotebookPreviewer and NotebookCell; verified via 41 Vitest tests, 12 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 7: Render inline and display LaTeX math with KaTeX in `NotebookCell` previewer (P1)
+- [x] Task 7: Render inline and display LaTeX math with KaTeX in `NotebookCell` previewer (P1)
   - Acceptance: Markdown cells render `$...$` inline and `$$...$$` display math cleanly using local `katex` (`trust: false`, `strict: false`) without external CDN scripts or XSS risk, styled cleanly for the `#0E0C0C` ARC Prize theme
   - Files: src/components/NotebookCell.tsx, src/app/layout.tsx, src/app/globals.css
+  - Completed: 2026-12-17 — Created markdown-math.ts tokenizer/block parser, imported local katex CSS in layout.tsx, styled dark KaTeX math in globals.css, and rendered $...$/$$...$$ safely via katex.render (trust: false) in NotebookCell; verified via 43 Vitest tests, 13 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 8: Add `Origin` validation on `POST` routes and upgrade React 18 to React 19 (P1)
   - Acceptance: Cross-origin `POST` requests with mismatched `Origin` header return `403`; React 19 builds cleanly with zero Next.js 16 deprecation warnings and `npm audit` clean (`0` vulnerabilities)

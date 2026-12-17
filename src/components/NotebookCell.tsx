@@ -1,6 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import katex from "katex";
+import { useEffect, useRef, useState } from "react";
+import {
+  parseMarkdownBlocks,
+  tokenizeInlineContent,
+} from "@/lib/markdown-math";
 import type { CodeSafetyFinding, NotebookCellType } from "@/types/notebook";
 
 interface NotebookCellProps {
@@ -10,83 +15,132 @@ interface NotebookCellProps {
   safetyFindings?: CodeSafetyFinding[];
 }
 
+function MathExpression({
+  expr,
+  displayMode,
+}: {
+  expr: string;
+  displayMode: boolean;
+}) {
+  const containerRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    try {
+      katex.render(expr, el, {
+        displayMode,
+        trust: false,
+        strict: false,
+        throwOnError: false,
+      });
+    } catch {
+      el.textContent = expr;
+    }
+  }, [expr, displayMode]);
+
+  return (
+    <span
+      ref={containerRef}
+      className={displayMode ? "block w-full" : "inline-block align-baseline"}
+    >
+      {expr}
+    </span>
+  );
+}
+
+function renderInlineTokens(text: string, keyPrefix: string) {
+  const tokens = tokenizeInlineContent(text);
+  return tokens.map((token, idx) => {
+    const key = `${keyPrefix}-${idx}`;
+    if (token.type === "inline-code") {
+      return (
+        <code
+          key={key}
+          className="border border-arc-border bg-arc-bg px-1.5 py-0.5 font-mono text-xs text-arc-yellow"
+        >
+          {token.value}
+        </code>
+      );
+    }
+    if (token.type === "inline-math") {
+      return <MathExpression key={key} expr={token.value} displayMode={false} />;
+    }
+    return <span key={key}>{token.value}</span>;
+  });
+}
+
 function renderMarkdownBlocks(source: string) {
-  const lines = source.replace(/\r\n/g, "\n").split("\n");
-  const blocks: React.ReactNode[] = [];
-  let idx = 0;
+  const blocks = parseMarkdownBlocks(source);
 
-  while (idx < lines.length) {
-    const line = lines[idx];
-
-    if (line.startsWith("```")) {
-      const codeLines: string[] = [];
-      idx += 1;
-      while (idx < lines.length && !lines[idx].startsWith("```")) {
-        codeLines.push(lines[idx]);
-        idx += 1;
-      }
-      blocks.push(
+  return blocks.map((block, idx) => {
+    const key = `md-${idx}`;
+    if (block.type === "code-block") {
+      return (
         <pre
-          key={`code-${idx}`}
+          key={key}
           className="my-2 overflow-x-auto border border-arc-border bg-arc-bg p-3 font-mono text-xs text-arc-text"
         >
-          <code>{codeLines.join("\n")}</code>
+          <code>{block.value}</code>
         </pre>
       );
-      idx += 1;
-      continue;
     }
-
-    if (line.startsWith("### ")) {
-      blocks.push(
-        <h4
-          key={`h3-${idx}`}
-          className="mt-3 mb-1.5 text-sm font-semibold text-arc-yellow"
+    if (block.type === "display-math") {
+      return (
+        <div
+          key={key}
+          className="my-2 border border-arc-border/70 bg-arc-bg/60 px-3 py-1.5"
         >
-          {line.slice(4)}
-        </h4>
+          <MathExpression expr={block.value} displayMode={true} />
+        </div>
       );
-    } else if (line.startsWith("## ")) {
-      blocks.push(
-        <h3
-          key={`h2-${idx}`}
-          className="mt-3 mb-1.5 text-base font-semibold text-arc-text"
-        >
-          {line.slice(3)}
-        </h3>
-      );
-    } else if (line.startsWith("# ")) {
-      blocks.push(
-        <h2
-          key={`h1-${idx}`}
-          className="mt-2 mb-2 text-lg font-semibold text-arc-text"
-        >
-          {line.slice(2)}
+    }
+    if (block.type === "heading") {
+      if (block.level === 3) {
+        return (
+          <h4
+            key={key}
+            className="mt-3 mb-1.5 text-sm font-semibold text-arc-yellow"
+          >
+            {renderInlineTokens(block.value, key)}
+          </h4>
+        );
+      }
+      if (block.level === 2) {
+        return (
+          <h3
+            key={key}
+            className="mt-3 mb-1.5 text-base font-semibold text-arc-text"
+          >
+            {renderInlineTokens(block.value, key)}
+          </h3>
+        );
+      }
+      return (
+        <h2 key={key} className="mt-2 mb-2 text-lg font-semibold text-arc-text">
+          {renderInlineTokens(block.value, key)}
         </h2>
       );
-    } else if (line.startsWith("- ") || line.startsWith("* ")) {
-      blocks.push(
+    }
+    if (block.type === "list-item") {
+      return (
         <li
-          key={`li-${idx}`}
+          key={key}
           className="ml-4 list-disc text-sm leading-relaxed text-arc-text/90"
         >
-          {line.slice(2)}
+          {renderInlineTokens(block.value, key)}
         </li>
       );
-    } else if (line.trim() === "") {
-      blocks.push(<div key={`sp-${idx}`} className="h-2" />);
-    } else {
-      blocks.push(
-        <p key={`p-${idx}`} className="text-sm leading-relaxed text-arc-text/90">
-          {line}
-        </p>
-      );
     }
-
-    idx += 1;
-  }
-
-  return blocks;
+    if (block.type === "spacer") {
+      return <div key={key} className="h-2" />;
+    }
+    return (
+      <p key={key} className="text-sm leading-relaxed text-arc-text/90">
+        {renderInlineTokens(block.value, key)}
+      </p>
+    );
+  });
 }
 
 export function NotebookCell({
