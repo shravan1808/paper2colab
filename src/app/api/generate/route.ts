@@ -6,6 +6,7 @@ import {
   validatePdfMagicBytes,
 } from "@/lib/pdf-validation";
 import { enforceRateLimit, generateRateLimiter } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security/origin-check";
 import {
   GenerateOptionsFormSchema,
   toSafeStreamErrorMessage,
@@ -21,6 +22,11 @@ function optionalStringField(entry: FormDataEntryValue | null): string | undefin
 }
 
 export async function POST(request: Request) {
+  const originBlocked = verifySameOrigin(request);
+  if (originBlocked) {
+    return originBlocked;
+  }
+
   const rateLimited = enforceRateLimit(request, generateRateLimiter);
   if (rateLimited) {
     return rateLimited;

@@ -5,6 +5,7 @@ import {
   combineAbortSignals,
   enforceRateLimit,
 } from "@/lib/rate-limit";
+import { verifySameOrigin } from "@/lib/security/origin-check";
 import {
   ColabGistRequestSchema,
   MAX_COLAB_GIST_BODY_BYTES,
@@ -27,6 +28,11 @@ function sanitizeNotebookFilename(raw: unknown): string {
 }
 
 export async function POST(request: Request) {
+  const originBlocked = verifySameOrigin(request);
+  if (originBlocked) {
+    return originBlocked;
+  }
+
   const rateLimited = enforceRateLimit(request, colabGistRateLimiter);
   if (rateLimited) {
     return rateLimited;
