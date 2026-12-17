@@ -1,6 +1,6 @@
 # Sprint v2 — Tasks
 
-## Status: In Progress
+## Status: Complete
 
 - [x] Task 1: Install `zod` and `katex` dependencies and configure HTTP security headers in `next.config.mjs` (P0)
   - Acceptance: `zod`, `katex`, and `@types/katex` installed with `npm audit` clean (`0` vulnerabilities); `next.config.mjs` configures `Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Permissions-Policy`
@@ -37,10 +37,12 @@
   - Files: src/components/NotebookCell.tsx, src/app/layout.tsx, src/app/globals.css
   - Completed: 2026-12-17 — Created markdown-math.ts tokenizer/block parser, imported local katex CSS in layout.tsx, styled dark KaTeX math in globals.css, and rendered $...$/$$...$$ safely via katex.render (trust: false) in NotebookCell; verified via 43 Vitest tests, 13 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 8: Add `Origin` validation on `POST` routes and upgrade React 18 to React 19 (P1)
+- [x] Task 8: Add `Origin` validation on `POST` routes and upgrade React 18 to React 19 (P1)
   - Acceptance: Cross-origin `POST` requests with mismatched `Origin` header return `403`; React 19 builds cleanly with zero Next.js 16 deprecation warnings and `npm audit` clean (`0` vulnerabilities)
   - Files: src/lib/security/origin-check.ts, src/app/api/generate/route.ts, src/app/api/colab-gist/route.ts, package.json
+  - Completed: 2026-12-17 — Implemented verifySameOrigin in origin-check.ts (403 on mismatched/malformed Origin) wired into /api/generate and /api/colab-gist, and upgraded react/react-dom/@types/react/@types/react-dom to v19 (eliminating Next.js 16 deprecation warning); verified via 47 Vitest tests, 13 Playwright E2E tests, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 9: Add Sprint v2 security & KaTeX regression test suite and run full verification (P2)
+- [x] Task 9: Add Sprint v2 security & KaTeX regression test suite and run full verification (P2)
   - Acceptance: All unit, integration, and Playwright E2E tests (covering security headers, `%PDF-` rejection, `429` rate limits, `403` origin check, code-safety warning UI, and KaTeX rendering) pass; `semgrep --config auto src/` reports `0` findings and `npm audit` reports `0` vulnerabilities
   - Files: tests/unit/code-safety.test.ts, tests/integration/security-hardening.test.ts, tests/e2e/v2-security-katex.spec.ts
+  - Completed: 2026-12-17 — Added consolidated security-hardening.test.ts and v2-security-katex.spec.ts regression tests; verified 48 Vitest tests (14 files), 14 Playwright E2E tests against next start, React 19 production build (0 deprecation warnings), tsc --noEmit, semgrep --config auto src/ (0 findings), and npm audit (0 vulnerabilities).
