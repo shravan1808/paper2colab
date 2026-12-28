@@ -32,9 +32,10 @@
   - Files: .github/workflows/ci.yml
   - Completed: 2026-12-28 — Created public repo https://github.com/shravan1808/paper2colab via gh, added .github/workflows/ci.yml + tests/integration/ci-workflow.test.ts, pushed main, verified all 3 parallel GitHub Actions jobs passed green (run 52260974596: Typecheck/Vitest/Next Build 25s, Security Scan Semgrep & npm audit 31s, Playwright E2E 7m34s), and enabled branch protection on main requiring all 3 status checks to pass before merge.
 
-- [ ] Task 7: Provision AWS ECS Fargate, ALB, ECR, CloudWatch, and S3 Terraform remote state via `infra/terraform/` (P1)
+- [x] Task 7: Provision AWS ECS Fargate, ALB, ECR, CloudWatch, and S3 Terraform remote state via `infra/terraform/` (P1)
   - Acceptance: S3 Terraform state bucket exists; `infra/terraform/` passes `terraform init`, `terraform validate`, and `terraform apply` to create ECR repository, VPC/subnets/security groups, ALB with `/api/health` target group, CloudWatch log group, IAM roles, and ECS Fargate cluster + service
   - Files: infra/terraform/backend.tf, infra/terraform/main.tf, infra/terraform/variables.tf, infra/terraform/outputs.tf
+  - Completed: 2026-12-28 — Created encrypted S3 Terraform state bucket paper2colab-tfstate-383741780353-ap-southeast-2 (matching organization SCP region ap-southeast-2), wrote infra/terraform/{backend,variables,main,outputs}.tf + tests/integration/terraform-config.test.ts, pushed paper2colab:latest to ECR (383741780353.dkr.ecr.ap-southeast-2.amazonaws.com/paper2colab), applied 19 AWS resources cleanly via terraform apply, and verified ECS Fargate stability plus live HTTP 200 on http://paper2colab-alb-1481059287.ap-southeast-2.elb.amazonaws.com/api/health and /.
 
 - [ ] Task 8: Add GitHub Actions CD workflow (`.github/workflows/deploy.yml`), configure AWS secrets, and verify live AWS deployment (P1)
   - Acceptance: GitHub Actions secrets configured via `gh secret set` (never committed to repo); pushing to `main` triggers `.github/workflows/deploy.yml` after CI passes, builds and pushes image to ECR, updates ECS Fargate service, and live AWS ALB `/api/health` + homepage respond `200`
