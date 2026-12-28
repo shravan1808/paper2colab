@@ -22,9 +22,10 @@
   - Files: scripts/real-quality-test.mjs, package.json, sprints/v3/REAL_QUALITY_REPORT.md
   - Completed: 2026-12-28 — Added src/lib/notebook-quality.ts + tests/unit/notebook-quality.test.ts (3 tests), created scripts/real-quality-test.mjs (npm run test:quality), ran interactive headed Chromium generation on D:\Colaberry\MSD\Day1\2403.03507v2.pdf with live user Gemini key -> PASS (nbformat=4.5, 14 cells, 8 sections, 5/5 Python code cells AST-valid with 0 errors, safety disclaimer present), saved 4 proof screenshots and sprints/v3/REAL_QUALITY_REPORT.md; verified 59 Vitest tests (18 files), tsc, semgrep (0 findings across 31 files), and npm audit (0 vulnerabilities).
 
-- [ ] Task 5: Containerize Next.js app with multi-stage `Dockerfile`, `.dockerignore`, and `docker-compose.yml` (P0)
+- [x] Task 5: Containerize Next.js app with multi-stage `Dockerfile`, `.dockerignore`, and `docker-compose.yml` (P0)
   - Acceptance: Multi-stage `Dockerfile` (Node 22 Alpine, non-root user, Next.js standalone) and `docker-compose.yml` build cleanly; `docker compose up -d --build` serves `/` (`200`) and `/api/health` (`200`) locally with security headers intact
   - Files: Dockerfile, .dockerignore, docker-compose.yml
+  - Completed: 2026-12-28 — Created multi-stage Node 22 Alpine Dockerfile (non-root nextjs user, Next.js standalone server, /api/health HEALTHCHECK), .dockerignore, docker-compose.yml, and tests/integration/docker-config.test.ts (3 tests); verified docker compose up -d --build returned 200 on /api/health and / with production CSP/XFO/XCTO headers intact; verified 62 Vitest tests (19 files), tsc, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
 - [ ] Task 6: Set up GitHub repository, merge-blocking CI workflow (`.github/workflows/ci.yml`), and branch protection (P1)
   - Acceptance: GitHub repo created and pushed via `gh`; `.github/workflows/ci.yml` runs `tsc`, `next build`, Vitest, Playwright, Semgrep, and `npm audit --audit-level=high` on every push/PR; GitHub branch protection enforces passing status checks before merge; first CI run on GitHub is green
