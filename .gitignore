@@ -29,6 +29,14 @@ debug.log
 # local env files
 .env*.local
 
+# aws credentials & terraform
+aws_access_key.md
+*_accessKeys.csv
+*.tfvars
+.terraform/
+*.tfstate
+*.tfstate.*
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

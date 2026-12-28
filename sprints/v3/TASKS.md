@@ -1,0 +1,40 @@
+# Sprint v3 — Tasks
+
+## Status: In Progress
+
+- [x] Task 1: Secure credential hygiene in `.gitignore`, configure `gh`/`terraform`/`aws` tooling, and add `/api/health` + `standalone` output (P0)
+  - Acceptance: `.gitignore` ignores `aws_access_key.md`, `*_accessKeys.csv`, `*.tfvars`, `.terraform/`, `*.tfstate*`, and `debug.log`; `gh --version`, `terraform --version`, `docker --version`, and `aws sts get-caller-identity` succeed; `next.config.mjs` enables `output: "standalone"`; `GET /api/health` returns `200` `{ status: "ok" }`
+  - Files: .gitignore, next.config.mjs, src/app/api/health/route.ts
+  - Completed: 2026-12-28 — Added credential and Terraform ignores to .gitignore; installed gh v2.108.0 and Terraform v1.17.3, verified Docker 29.9.3 and AWS IAM identity (paper2notebookMSD); enabled standalone output in next.config.mjs and implemented GET /api/health; verified 50 Vitest tests (15 files), tsc, next build, semgrep (0 findings), and npm audit (0 vulnerabilities).
+
+- [ ] Task 2: Implement SSRF-safe arXiv URL ingestion, explicit `.ipynb` safety disclaimer, and minimal unit/integration tests (P0)
+  - Acceptance: `src/lib/arxiv.ts` parses arXiv `abs`/`pdf` URLs and IDs, rejects non-arXiv/private hosts (SSRF protection), enforces `15s` timeout, `32 MB` cap, and `%PDF-` magic bytes; `POST /api/generate` accepts either `pdf` file or `arxivUrl`; `notebook-builder.ts` guarantees an explicit safety disclaimer cell/banner in `.ipynb` output; minimal Vitest unit + integration tests cover these modules and pass
+  - Files: src/lib/arxiv.ts, src/lib/validation/api-schemas.ts, src/app/api/generate/route.ts, src/lib/notebook-builder.ts, tests/unit/arxiv.test.ts, tests/integration/api-arxiv-health.test.ts
+
+- [ ] Task 3: Add arXiv URL input UI and full Playwright E2E user flow test with step-by-step screenshots (P0)
+  - Acceptance: UI lets users toggle/enter an arXiv URL or ID (`data-testid="arxiv-url-input"`) alongside PDF upload and submit via `useNotebookGenerator`; Playwright E2E (`tests/e2e/arxiv-flow.spec.ts`) tests entering API key, entering arXiv URL, clicking Generate, observing loading progress, verifying 8 sections, and downloading `.ipynb`, saving screenshots at every step
+  - Files: src/components/PdfDropzone.tsx, src/hooks/useNotebookGenerator.ts, src/app/page.tsx, tests/e2e/arxiv-flow.spec.ts
+
+- [ ] Task 4: Build and execute interactive real-quality test in a visible browser on `2403.03507v2.pdf` with screenshot proof & report (P0)
+  - Acceptance: Running the real-quality script (`scripts/real-quality-test.mjs`) opens a visible Chromium window, pauses/prompts the user to enter their real Gemini API key, generates a live notebook from `D:\Colaberry\MSD\Day1\2403.03507v2.pdf`, captures screenshots at each milestone, validates valid `.ipynb` JSON (`nbformat: 4`), `8` sections, syntactically valid Python across all code cells (`python -m py_compile` / AST check), and safety disclaimer presence, and outputs a quality report
+  - Files: scripts/real-quality-test.mjs, package.json, sprints/v3/REAL_QUALITY_REPORT.md
+
+- [ ] Task 5: Containerize Next.js app with multi-stage `Dockerfile`, `.dockerignore`, and `docker-compose.yml` (P0)
+  - Acceptance: Multi-stage `Dockerfile` (Node 22 Alpine, non-root user, Next.js standalone) and `docker-compose.yml` build cleanly; `docker compose up -d --build` serves `/` (`200`) and `/api/health` (`200`) locally with security headers intact
+  - Files: Dockerfile, .dockerignore, docker-compose.yml
+
+- [ ] Task 6: Set up GitHub repository, merge-blocking CI workflow (`.github/workflows/ci.yml`), and branch protection (P1)
+  - Acceptance: GitHub repo created and pushed via `gh`; `.github/workflows/ci.yml` runs `tsc`, `next build`, Vitest, Playwright, Semgrep, and `npm audit --audit-level=high` on every push/PR; GitHub branch protection enforces passing status checks before merge; first CI run on GitHub is green
+  - Files: .github/workflows/ci.yml
+
+- [ ] Task 7: Provision AWS ECS Fargate, ALB, ECR, CloudWatch, and S3 Terraform remote state via `infra/terraform/` (P1)
+  - Acceptance: S3 Terraform state bucket exists; `infra/terraform/` passes `terraform init`, `terraform validate`, and `terraform apply` to create ECR repository, VPC/subnets/security groups, ALB with `/api/health` target group, CloudWatch log group, IAM roles, and ECS Fargate cluster + service
+  - Files: infra/terraform/backend.tf, infra/terraform/main.tf, infra/terraform/variables.tf, infra/terraform/outputs.tf
+
+- [ ] Task 8: Add GitHub Actions CD workflow (`.github/workflows/deploy.yml`), configure AWS secrets, and verify live AWS deployment (P1)
+  - Acceptance: GitHub Actions secrets configured via `gh secret set` (never committed to repo); pushing to `main` triggers `.github/workflows/deploy.yml` after CI passes, builds and pushes image to ECR, updates ECS Fargate service, and live AWS ALB `/api/health` + homepage respond `200`
+  - Files: .github/workflows/deploy.yml
+
+- [ ] Task 9: Run final Sprint v3 production verification (`vitest`, `playwright`, `semgrep`, `npm audit`) and check clean tree (P2)
+  - Acceptance: `npx tsc --noEmit`, `npm run build`, `npx vitest run`, `npx playwright test`, `semgrep --config auto src/`, and `npm audit` all pass with zero errors/vulnerabilities; `git status` confirms no credential files or secret leaks in repo history
+  - Files: sprints/v3/TASKS.md
