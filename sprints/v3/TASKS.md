@@ -37,9 +37,10 @@
   - Files: infra/terraform/backend.tf, infra/terraform/main.tf, infra/terraform/variables.tf, infra/terraform/outputs.tf
   - Completed: 2026-12-28 — Created encrypted S3 Terraform state bucket paper2colab-tfstate-383741780353-ap-southeast-2 (matching organization SCP region ap-southeast-2), wrote infra/terraform/{backend,variables,main,outputs}.tf + tests/integration/terraform-config.test.ts, pushed paper2colab:latest to ECR (383741780353.dkr.ecr.ap-southeast-2.amazonaws.com/paper2colab), applied 19 AWS resources cleanly via terraform apply, and verified ECS Fargate stability plus live HTTP 200 on http://paper2colab-alb-1481059287.ap-southeast-2.elb.amazonaws.com/api/health and /.
 
-- [ ] Task 8: Add GitHub Actions CD workflow (`.github/workflows/deploy.yml`), configure AWS secrets, and verify live AWS deployment (P1)
+- [x] Task 8: Add GitHub Actions CD workflow (`.github/workflows/deploy.yml`), configure AWS secrets, and verify live AWS deployment (P1)
   - Acceptance: GitHub Actions secrets configured via `gh secret set` (never committed to repo); pushing to `main` triggers `.github/workflows/deploy.yml` after CI passes, builds and pushes image to ECR, updates ECS Fargate service, and live AWS ALB `/api/health` + homepage respond `200`
   - Files: .github/workflows/deploy.yml
+  - Completed: 2026-12-28 — Configured 7 GitHub Actions secrets via gh secret set (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, ECR_REPOSITORY, ECS_CLUSTER, ECS_SERVICE, ALB_URL), added .github/workflows/deploy.yml + tests/integration/cd-workflow.test.ts, pushed main (85b1801), and verified CI run 52266744222 passed and automatically triggered CD run 52266924620 (3m37s) deploying to AWS ECS Fargate and passing live ALB /api/health + / 200 checks.
 
 - [ ] Task 9: Run final Sprint v3 production verification (`vitest`, `playwright`, `semgrep`, `npm audit`) and check clean tree (P2)
   - Acceptance: `npx tsc --noEmit`, `npm run build`, `npx vitest run`, `npx playwright test`, `semgrep --config auto src/`, and `npm audit` all pass with zero errors/vulnerabilities; `git status` confirms no credential files or secret leaks in repo history
