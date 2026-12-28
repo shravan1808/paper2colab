@@ -1,6 +1,6 @@
 # Sprint v3 — Tasks
 
-## Status: In Progress
+## Status: Complete
 
 - [x] Task 1: Secure credential hygiene in `.gitignore`, configure `gh`/`terraform`/`aws` tooling, and add `/api/health` + `standalone` output (P0)
   - Acceptance: `.gitignore` ignores `aws_access_key.md`, `*_accessKeys.csv`, `*.tfvars`, `.terraform/`, `*.tfstate*`, and `debug.log`; `gh --version`, `terraform --version`, `docker --version`, and `aws sts get-caller-identity` succeed; `next.config.mjs` enables `output: "standalone"`; `GET /api/health` returns `200` `{ status: "ok" }`
@@ -42,6 +42,7 @@
   - Files: .github/workflows/deploy.yml
   - Completed: 2026-12-28 — Configured 7 GitHub Actions secrets via gh secret set (AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY, AWS_REGION, ECR_REPOSITORY, ECS_CLUSTER, ECS_SERVICE, ALB_URL), added .github/workflows/deploy.yml + tests/integration/cd-workflow.test.ts, pushed main (85b1801), and verified CI run 52266744222 passed and automatically triggered CD run 52266924620 (3m37s) deploying to AWS ECS Fargate and passing live ALB /api/health + / 200 checks.
 
-- [ ] Task 9: Run final Sprint v3 production verification (`vitest`, `playwright`, `semgrep`, `npm audit`) and check clean tree (P2)
+- [x] Task 9: Run final Sprint v3 production verification (`vitest`, `playwright`, `semgrep`, `npm audit`) and check clean tree (P2)
   - Acceptance: `npx tsc --noEmit`, `npm run build`, `npx vitest run`, `npx playwright test`, `semgrep --config auto src/`, and `npm audit` all pass with zero errors/vulnerabilities; `git status` confirms no credential files or secret leaks in repo history
   - Files: sprints/v3/TASKS.md
+  - Completed: 2026-12-28 — Verified npx tsc --noEmit, npm run build (standalone), 67 Vitest tests (22 files), 16 Playwright E2E tests (32.6s), npm audit (0 vulnerabilities), semgrep --config auto (0 findings across 33 files), live AWS ALB /api/health and / (200), and 0 credential files in git history.
