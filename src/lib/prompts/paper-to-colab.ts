@@ -81,7 +81,7 @@ export function buildPaperToColabInstructions(
     "",
     "Required notebook structure (each as a logical section with interleaved markdown + runnable code cells):",
     "1. Paper Abstract, Notation & Replication Roadmap — summarize key contributions, symbol table, and architecture ASCII diagram.",
-    "2. Colab Environment, Dependencies & Deterministic Config — pip installs (quiet), device/GPU detection, seed setup, dataclass/config hyperparameters.",
+    "2. Colab Environment, Dependencies & Deterministic Config — include a brief safety disclaimer note advising users to review generated code before running, pip installs (quiet), device/GPU detection, seed setup, dataclass/config hyperparameters.",
     "3. Mathematical Formulation & Core Mechanism — derive the key equations from the paper in LaTeX (`$$...$$`) and map each equation term directly to code variables.",
     "4. Realistic Synthetic Data Generator & Exploratory Diagnostics — build a parameterized, realistic synthetic benchmark dataset matching the paper's problem setting, with train/val splits and diagnostic plots.",
     `5. Core Algorithm / Model Implementation (${options.framework}) — implement the paper's architecture, objective/loss, and algorithmic steps cleanly from scratch.`,

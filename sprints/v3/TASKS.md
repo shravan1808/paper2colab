@@ -7,9 +7,10 @@
   - Files: .gitignore, next.config.mjs, src/app/api/health/route.ts
   - Completed: 2026-12-28 — Added credential and Terraform ignores to .gitignore; installed gh v2.108.0 and Terraform v1.17.3, verified Docker 29.9.3 and AWS IAM identity (paper2notebookMSD); enabled standalone output in next.config.mjs and implemented GET /api/health; verified 50 Vitest tests (15 files), tsc, next build, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 2: Implement SSRF-safe arXiv URL ingestion, explicit `.ipynb` safety disclaimer, and minimal unit/integration tests (P0)
+- [x] Task 2: Implement SSRF-safe arXiv URL ingestion, explicit `.ipynb` safety disclaimer, and minimal unit/integration tests (P0)
   - Acceptance: `src/lib/arxiv.ts` parses arXiv `abs`/`pdf` URLs and IDs, rejects non-arXiv/private hosts (SSRF protection), enforces `15s` timeout, `32 MB` cap, and `%PDF-` magic bytes; `POST /api/generate` accepts either `pdf` file or `arxivUrl`; `notebook-builder.ts` guarantees an explicit safety disclaimer cell/banner in `.ipynb` output; minimal Vitest unit + integration tests cover these modules and pass
   - Files: src/lib/arxiv.ts, src/lib/validation/api-schemas.ts, src/app/api/generate/route.ts, src/lib/notebook-builder.ts, tests/unit/arxiv.test.ts, tests/integration/api-arxiv-health.test.ts
+  - Completed: 2026-12-28 — Implemented parseArxivTarget and fetchArxivPdf in src/lib/arxiv.ts (strict arxiv.org allowlist, pinned HTTPS redirects, 15s timeout, 32 MB cap, %PDF- magic-byte check), wired arxivUrl ingestion into POST /api/generate, added withSafetyDisclaimer in src/lib/notebook-builder.ts + ExportActions.tsx + prompt instructions, and verified 56 Vitest tests (17 files), tsc, semgrep (0 findings across 28 files), and npm audit (0 vulnerabilities).
 
 - [ ] Task 3: Add arXiv URL input UI and full Playwright E2E user flow test with step-by-step screenshots (P0)
   - Acceptance: UI lets users toggle/enter an arXiv URL or ID (`data-testid="arxiv-url-input"`) alongside PDF upload and submit via `useNotebookGenerator`; Playwright E2E (`tests/e2e/arxiv-flow.spec.ts`) tests entering API key, entering arXiv URL, clicking Generate, observing loading progress, verifying 8 sections, and downloading `.ipynb`, saving screenshots at every step

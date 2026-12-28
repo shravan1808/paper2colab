@@ -1,4 +1,9 @@
 import { NextResponse } from "next/server";
+import {
+  ArxivOperationalError,
+  fetchArxivPdf,
+  parseArxivTarget,
+} from "@/lib/arxiv";
 import { validateGeminiKeyFormat } from "@/lib/gemini-key";
 import { streamPaperToColab } from "@/lib/gemini-stream";
 import {
@@ -53,23 +58,40 @@ export async function POST(request: Request) {
   }
 
   const fileEntry = formData.get("file");
-  if (!(fileEntry instanceof File)) {
+  const arxivUrl = optionalStringField(formData.get("arxivUrl"));
+
+  const hasFile = fileEntry instanceof File && fileEntry.size > 0;
+  if (!(fileEntry instanceof File) && !arxivUrl) {
     return NextResponse.json(
-      { error: "Please upload a research paper PDF file." },
+      { error: "Please upload a research paper PDF file or enter an arXiv URL." },
       { status: 400 }
     );
   }
 
-  const validation = validatePdfFile({
-    name: fileEntry.name,
-    type: fileEntry.type,
-    size: fileEntry.size,
-  });
-  if (!validation.valid) {
-    return NextResponse.json(
-      { error: validation.error ?? "Invalid PDF file." },
-      { status: 400 }
-    );
+  if (fileEntry instanceof File) {
+    const validation = validatePdfFile({
+      name: fileEntry.name,
+      type: fileEntry.type,
+      size: fileEntry.size,
+    });
+    if (!validation.valid) {
+      return NextResponse.json(
+        { error: validation.error ?? "Invalid PDF file." },
+        { status: 400 }
+      );
+    }
+  } else if (arxivUrl) {
+    try {
+      parseArxivTarget(arxivUrl);
+    } catch (err) {
+      if (err instanceof ArxivOperationalError) {
+        return NextResponse.json({ error: err.message }, { status: err.status });
+      }
+      return NextResponse.json(
+        { error: "Invalid arXiv URL or identifier." },
+        { status: 400 }
+      );
+    }
   }
 
   const rawFocusNotes = formData.get("focusNotes");
@@ -97,11 +119,36 @@ export async function POST(request: Request) {
     );
   }
 
-  const pdfBuffer = await fileEntry.arrayBuffer();
-  const magicValidation = await validatePdfMagicBytes(pdfBuffer);
-  if (!magicValidation.valid) {
+  let pdfBuffer: ArrayBuffer;
+  let filename: string;
+
+  if (hasFile && fileEntry instanceof File) {
+    pdfBuffer = await fileEntry.arrayBuffer();
+    const magicValidation = await validatePdfMagicBytes(pdfBuffer);
+    if (!magicValidation.valid) {
+      return NextResponse.json(
+        { error: magicValidation.error ?? "Invalid PDF file signature." },
+        { status: 400 }
+      );
+    }
+    filename = fileEntry.name;
+  } else if (arxivUrl) {
+    try {
+      const fetched = await fetchArxivPdf(arxivUrl, request.signal);
+      pdfBuffer = fetched.pdfBuffer;
+      filename = fetched.filename;
+    } catch (err) {
+      if (err instanceof ArxivOperationalError) {
+        return NextResponse.json({ error: err.message }, { status: err.status });
+      }
+      return NextResponse.json(
+        { error: "Failed to download the PDF from arXiv.org." },
+        { status: 502 }
+      );
+    }
+  } else {
     return NextResponse.json(
-      { error: magicValidation.error ?? "Invalid PDF file signature." },
+      { error: "The selected PDF file is empty (0 bytes)." },
       { status: 400 }
     );
   }
@@ -120,7 +167,7 @@ export async function POST(request: Request) {
         await streamPaperToColab({
           apiKey,
           pdfBuffer,
-          filename: fileEntry.name,
+          filename,
           options: parsedOptions.data,
           signal: request.signal,
           emit,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { serializeNotebook } from "@/lib/notebook-builder";
+import { serializeNotebook, withSafetyDisclaimer } from "@/lib/notebook-builder";
 import type { GenerationResult } from "@/types/notebook";
 
 interface ExportActionsProps {
@@ -9,7 +9,8 @@ interface ExportActionsProps {
 }
 
 export function triggerNotebookDownload(result: GenerationResult) {
-  const json = serializeNotebook(result.notebook);
+  const safeNotebook = withSafetyDisclaimer(result.notebook);
+  const json = serializeNotebook(safeNotebook);
   const blob = new Blob([json], { type: "application/x-ipynb+json" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
@@ -48,7 +49,7 @@ export function ExportActions({ result }: ExportActionsProps) {
             githubToken: trimmedToken,
             filename: result.filename,
             description: result.spec.title,
-            notebook: result.notebook,
+            notebook: withSafetyDisclaimer(result.notebook),
           }),
         });
         const data = (await res.json()) as {
