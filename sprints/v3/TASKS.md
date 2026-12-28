@@ -27,9 +27,10 @@
   - Files: Dockerfile, .dockerignore, docker-compose.yml
   - Completed: 2026-12-28 — Created multi-stage Node 22 Alpine Dockerfile (non-root nextjs user, Next.js standalone server, /api/health HEALTHCHECK), .dockerignore, docker-compose.yml, and tests/integration/docker-config.test.ts (3 tests); verified docker compose up -d --build returned 200 on /api/health and / with production CSP/XFO/XCTO headers intact; verified 62 Vitest tests (19 files), tsc, semgrep (0 findings), and npm audit (0 vulnerabilities).
 
-- [ ] Task 6: Set up GitHub repository, merge-blocking CI workflow (`.github/workflows/ci.yml`), and branch protection (P1)
+- [x] Task 6: Set up GitHub repository, merge-blocking CI workflow (`.github/workflows/ci.yml`), and branch protection (P1)
   - Acceptance: GitHub repo created and pushed via `gh`; `.github/workflows/ci.yml` runs `tsc`, `next build`, Vitest, Playwright, Semgrep, and `npm audit --audit-level=high` on every push/PR; GitHub branch protection enforces passing status checks before merge; first CI run on GitHub is green
   - Files: .github/workflows/ci.yml
+  - Completed: 2026-12-28 — Created public repo https://github.com/shravan1808/paper2colab via gh, added .github/workflows/ci.yml + tests/integration/ci-workflow.test.ts, pushed main, verified all 3 parallel GitHub Actions jobs passed green (run 52260974596: Typecheck/Vitest/Next Build 25s, Security Scan Semgrep & npm audit 31s, Playwright E2E 7m34s), and enabled branch protection on main requiring all 3 status checks to pass before merge.
 
 - [ ] Task 7: Provision AWS ECS Fargate, ALB, ECR, CloudWatch, and S3 Terraform remote state via `infra/terraform/` (P1)
   - Acceptance: S3 Terraform state bucket exists; `infra/terraform/` passes `terraform init`, `terraform validate`, and `terraform apply` to create ECR repository, VPC/subnets/security groups, ALB with `/api/health` target group, CloudWatch log group, IAM roles, and ECS Fargate cluster + service
