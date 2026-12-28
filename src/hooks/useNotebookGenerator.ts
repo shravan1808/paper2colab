@@ -60,22 +60,30 @@ export function useNotebookGenerator() {
     async ({
       apiKey,
       file,
+      arxivUrl,
       options,
     }: {
       apiKey: string;
-      file: File;
+      file?: File | null;
+      arxivUrl?: string;
       options: GenerationOptions;
     }) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const sourceLabel = file
+        ? file.name
+        : arxivUrl?.trim() || "arXiv paper";
+
       startedAtRef.current = Date.now();
       setStatus("generating");
       setStages([
         {
           stage: "prepare",
-          message: `Preparing ${file.name} for Gemini (${options.model}) paper analysis...`,
+          message: file
+            ? `Preparing ${sourceLabel} for Gemini (${options.model}) paper analysis...`
+            : `Fetching ${sourceLabel} from arXiv for Gemini (${options.model}) analysis...`,
           elapsedMs: 0,
         },
       ]);
@@ -87,7 +95,11 @@ export function useNotebookGenerator() {
       try {
         const formData = new FormData();
         formData.append("apiKey", apiKey.trim());
-        formData.append("file", file);
+        if (file) {
+          formData.append("file", file);
+        } else if (arxivUrl?.trim()) {
+          formData.append("arxivUrl", arxivUrl.trim());
+        }
         formData.append("model", options.model);
         formData.append("reasoningEffort", options.reasoningEffort);
         formData.append("framework", options.framework);

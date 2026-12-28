@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { HeaderBar } from "@/components/HeaderBar";
 import { ApiKeyInput } from "@/components/ApiKeyInput";
+import { parseArxivTarget } from "@/lib/arxiv-parser";
 import { validateGeminiKeyFormat } from "@/lib/gemini-key";
 import { PdfDropzone } from "@/components/PdfDropzone";
 import { LiveProgressFeed } from "@/components/LiveProgressFeed";
@@ -21,7 +22,9 @@ const DEFAULT_OPTIONS: GenerationOptionsType = {
 
 export default function HomePage() {
   const [apiKey, setApiKey] = useState("");
+  const [sourceMode, setSourceMode] = useState<"pdf" | "arxiv">("pdf");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [arxivUrl, setArxivUrl] = useState("");
   const [options, setOptions] = useState<GenerationOptionsType>(DEFAULT_OPTIONS);
 
   const {
@@ -35,12 +38,37 @@ export default function HomePage() {
     cancel,
   } = useNotebookGenerator();
 
+  const arxivState = useMemo(() => {
+    const trimmed = arxivUrl.trim();
+    if (!trimmed) {
+      return { paperId: null, error: null };
+    }
+    try {
+      const parsed = parseArxivTarget(trimmed);
+      return { paperId: parsed.paperId, error: null };
+    } catch (err) {
+      return {
+        paperId: null,
+        error:
+          err instanceof Error ? err.message : "Invalid arXiv URL or ID.",
+      };
+    }
+  }, [arxivUrl]);
+
   const keyValid = validateGeminiKeyFormat(apiKey).isValid;
-  const canGenerate = keyValid && Boolean(pdfFile) && status !== "generating";
+  const hasValidSource =
+    sourceMode === "pdf" ? Boolean(pdfFile) : Boolean(arxivState.paperId);
+  const canGenerate = keyValid && hasValidSource && status !== "generating";
 
   const handleGenerate = () => {
-    if (!pdfFile || !keyValid) return;
-    void generate({ apiKey, file: pdfFile, options });
+    if (!keyValid || !hasValidSource) return;
+    if (sourceMode === "pdf" && pdfFile) {
+      void generate({ apiKey, file: pdfFile, options });
+      return;
+    }
+    if (sourceMode === "arxiv" && arxivState.paperId) {
+      void generate({ apiKey, arxivUrl, options });
+    }
   };
 
   return (
@@ -56,6 +84,12 @@ export default function HomePage() {
           <PdfDropzone
             file={pdfFile}
             onFileSelect={setPdfFile}
+            sourceMode={sourceMode}
+            onSourceModeChange={setSourceMode}
+            arxivUrl={arxivUrl}
+            onArxivUrlChange={setArxivUrl}
+            arxivPaperId={arxivState.paperId}
+            arxivError={arxivState.error}
             disabled={status === "generating"}
           />
 
@@ -106,9 +140,11 @@ export default function HomePage() {
 
               <div className="border-t border-arc-border pt-4 font-mono text-xs text-arc-muted">
                 Status:{" "}
-                {pdfFile
+                {sourceMode === "pdf" && pdfFile
                   ? `Loaded ${pdfFile.name}`
-                  : "Ready for API key and PDF input"}
+                  : sourceMode === "arxiv" && arxivState.paperId
+                    ? `Ready for arXiv:${arxivState.paperId}`
+                    : "Ready for API key and PDF or arXiv input"}
               </div>
             </section>
           )}

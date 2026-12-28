@@ -39,15 +39,19 @@ export function LiveProgressFeed({
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-arc-border pb-3">
         <div className="flex items-center gap-2.5">
-          <span
-            className={`inline-block h-2.5 w-2.5 ${
-              status === "generating"
-                ? "animate-pulse bg-arc-yellow"
-                : status === "complete"
-                  ? "bg-arc-yellow"
-                  : "bg-arc-magenta"
-            }`}
-          />
+          {status === "generating" ? (
+            <span
+              data-testid="progress-spinner"
+              aria-label="Synthesizing"
+              className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-arc-yellow border-t-transparent"
+            />
+          ) : (
+            <span
+              className={`inline-block h-2.5 w-2.5 ${
+                status === "complete" ? "bg-arc-yellow" : "bg-arc-magenta"
+              }`}
+            />
+          )}
           <h3 className="font-mono text-xs uppercase tracking-widest text-arc-text">
             {status === "generating"
               ? "Synthesizing Colab Replication Tutorial"
