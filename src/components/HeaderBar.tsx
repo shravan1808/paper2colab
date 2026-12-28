@@ -1,5 +1,7 @@
 "use client";
 
+import { BrandLogo } from "@/components/BrandLogo";
+
 export function HeaderBar() {
   return (
     <header
@@ -7,7 +9,9 @@ export function HeaderBar() {
       className="border-b border-arc-border bg-arc-surface/95 backdrop-blur-sm"
     >
       <div className="mx-auto flex max-w-7xl flex-col gap-3 px-6 py-5 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-4">
+          <BrandLogo />
+          <div className="flex flex-col gap-1.5">
           <div className="flex flex-wrap items-center gap-2.5">
             <span
               data-testid="accent-primary-badge"
@@ -32,6 +36,7 @@ export function HeaderBar() {
             <span className="hidden text-xs font-mono text-arc-muted sm:inline">
               PDF Research Paper → Google Colab Replication Tutorial
             </span>
+          </div>
           </div>
         </div>
 
